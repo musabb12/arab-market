@@ -18,6 +18,14 @@ export const categories = [
     description: 'Bespoke tailoring, rare fabrics and refined menswear for gentlemen of distinction.'
   },
   {
+    id: 'kids',
+    nameKey: 'categories.kids',
+    image: u('photo-1503919545889-aef636e10ad4'),
+    gradient: 'bg-cyan-700',
+    subcategories: ['Girls Dresses', 'Boys Suits', 'Baby Sets', 'School Wear', 'Kids Shoes', 'Occasion Wear'],
+    description: 'Designer kids fashion, from baby sets to occasion wear for the little ones.'
+  },
+  {
     id: 'bags',
     nameKey: 'categories.bags',
     image: u('photo-1591561954557-26941169b49e'),
@@ -153,6 +161,8 @@ export const brands = [
   brand('tom-ford', 'Tom Ford', 'TF', 'USA', 'men', 'Sharp, glamorous tailoring and evening wear.', false, 'bg-zinc-900'),
   brand('loro-piana', 'Loro Piana', 'LP', 'Italy', 'men', 'The world’s finest cashmere, baby cashmere and vicuña.', false, 'bg-amber-800'),
   brand('stefano-ricci', 'Stefano Ricci', 'SR', 'Italy', 'men', 'Florentine luxury for the most discerning gentlemen.', true, 'bg-yellow-800'),
+  brand('bonpoint', 'Bonpoint', 'BP', 'France', 'kids', 'Parisian couture for children, famed for its cherry emblem and hand-finished details.', false, 'bg-rose-700'),
+  brand('jacadi', 'Jacadi', 'JD', 'France', 'kids', 'Refined French childrenswear from nursery sets to ceremony outfits.', false, 'bg-cyan-800'),
   brand('hermes', 'Hermès', 'H', 'France', 'bags', 'Parisian saddler since 1837, maker of the Birkin and Kelly.', true, 'bg-orange-700'),
   brand('louis-vuitton', 'Louis Vuitton', 'LV', 'France', 'bags', 'The trunk-maker that defined luxury travel.', false, 'bg-amber-900'),
   brand('gucci', 'Gucci', 'G', 'Italy', 'bags', 'Florentine house of bold, iconic leather goods.', false, 'bg-emerald-900'),
@@ -308,7 +318,13 @@ export const SUBCATEGORY_IMAGES = {
   'Sculptures': u('photo-1544966503-7cc5ac882d5f'),
   'Chess Sets': u('photo-1529699211952-734e80c4d42b'),
   "Objets d'Art": u('photo-1578301978693-85fa9c0320b9'),
-  'Objets d’Art': u('photo-1578301978693-85fa9c0320b9')
+  'Objets d’Art': u('photo-1578301978693-85fa9c0320b9'),
+  'Girls Dresses': u('photo-1518831959646-742c3a14ebf7'),
+  'Boys Suits': u('photo-1503454537195-1dcabb73ffb9'),
+  'Baby Sets': u('photo-1519340241574-2cec6aef0c01'),
+  'School Wear': u('photo-1445796886651-d31a2c15f3c9'),
+  'Kids Shoes': u('photo-1519238263530-99bdd11df2ea'),
+  'Occasion Wear': u('photo-1472162072942-cd5147eb3902')
 }
 
 export function subcategoryImage(label, fallback) {

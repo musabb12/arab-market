@@ -2,10 +2,10 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../../context/StoreContext.jsx'
-import { SectionTitle, Card, Field, TextInput, Button, Toggle } from '../ui.jsx'
+import { SectionTitle, Card, Field, TextInput, Button, Toggle, Select } from '../ui.jsx'
 import Icon from '../../components/Icons.jsx'
 import ImageUploader from '../../components/ImageUploader.jsx'
-import { HEADER_FONTS } from '../../data/siteDefaults.js'
+import { HEADER_FONTS, TEXT_SIZES, HERO_TITLE_SIZES, headerFontFamily, heroTitleSize } from '../../data/siteDefaults.js'
 
 const HEADER_TOGGLES = [
   { key: 'topBarEnabled', icon: 'megaphone' },
@@ -71,6 +71,9 @@ export default function Header() {
 
   const heroSlides = siteData.content?.heroSlides || []
   const setHeroSlides = (arr) => updateSite((prev) => ({ ...prev, content: { ...prev.content, heroSlides: arr } }))
+  const heroStyle = siteData.content?.heroStyle || {}
+  const setHeroStyle = (patch) =>
+    updateSite((prev) => ({ ...prev, content: { ...prev.content, heroStyle: { ...(prev.content?.heroStyle || {}), ...patch } } }))
   const moveHero = (i, dir) => {
     const a = [...heroSlides]
     const j = i + dir
@@ -213,6 +216,13 @@ export default function Header() {
               <ColorField label={t('admin.header.topBarBg')} value={header.topBarBg} onChange={(v) => setHeader({ topBarBg: v })} clearLabel={t('admin.header.clear')} />
               <ColorField label={t('admin.header.topBarColor')} value={header.topBarColor} onChange={(v) => setHeader({ topBarColor: v })} clearLabel={t('admin.header.clear')} />
             </div>
+            <Field label={t('admin.header.topBarFont')}>
+              <Select value={header.topBarFont || 'default'} onChange={(e) => setHeader({ topBarFont: e.target.value })}>
+                {HEADER_FONTS.map((f) => (
+                  <option key={f.id} value={f.id}>{f.label}</option>
+                ))}
+              </Select>
+            </Field>
             {(header.topBarBg || header.topBarBgImage || header.topBarColor) && (
               <div
                 className="rounded-xl h-8 flex items-center justify-center overflow-hidden"
@@ -221,7 +231,7 @@ export default function Header() {
                   ...(header.topBarBgImage ? { backgroundImage: `url(${header.topBarBgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {})
                 }}
               >
-                <span className="text-[11px]" style={{ color: header.topBarColor || '#fff' }}>
+                <span className="text-[11px]" style={{ color: header.topBarColor || '#fff', ...(headerFontFamily(header.topBarFont) ? { fontFamily: headerFontFamily(header.topBarFont) } : {}) }}>
                   {messages[0] || t('topBar.msg1')}
                 </span>
               </div>
@@ -298,6 +308,7 @@ export default function Header() {
                 className="w-full accent-brand-600"
               />
             </Field>
+            <ColorField label={t('admin.header.logoColor')} value={header.logoColor} onChange={(v) => setHeader({ logoColor: v })} clearLabel={t('admin.header.clear')} />
             <div
               className="rounded-2xl border border-slate-100 bg-slate-50 px-5 py-6"
               style={{
@@ -310,11 +321,123 @@ export default function Header() {
                 className={`${font.family ? '' : 'font-display'} font-extrabold tracking-tight text-midnight-900 leading-none`}
                 style={{
                   fontSize: `${header.logoSize || 2.4}rem`,
-                  ...(font.family ? { fontFamily: font.family } : {})
+                  ...(font.family ? { fontFamily: font.family } : {}),
+                  ...(header.logoColor ? { color: header.logoColor } : {})
                 }}
               >
                 {settings.siteName} <span className="text-brand-600">{settings.siteSuffix}</span>
               </span>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6 mt-6">
+        <Card title={t('admin.header.navStyle')} subtitle={t('admin.header.navStyleHint')}>
+          <div className="space-y-4">
+            <Field label={t('admin.header.navFont')}>
+              <Select value={header.navFont || 'default'} onChange={(e) => setHeader({ navFont: e.target.value })}>
+                {HEADER_FONTS.map((f) => (
+                  <option key={f.id} value={f.id}>{f.label}</option>
+                ))}
+              </Select>
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <ColorField label={t('admin.header.navColor')} value={header.navColor} onChange={(v) => setHeader({ navColor: v })} clearLabel={t('admin.header.clear')} />
+              <Field label={`${t('admin.header.navSize')} — ${(header.navSize || 0.82).toFixed(2)}rem`}>
+                <input
+                  type="range"
+                  min="0.7"
+                  max="1.1"
+                  step="0.02"
+                  value={header.navSize || 0.82}
+                  onChange={(e) => setHeader({ navSize: Number(e.target.value) })}
+                  className="w-full accent-brand-600 mt-2.5"
+                />
+              </Field>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
+              <span
+                className="text-[13px] font-semibold text-slate-600"
+                style={{
+                  ...(headerFontFamily(header.navFont) ? { fontFamily: headerFontFamily(header.navFont) } : {}),
+                  ...(header.navColor ? { color: header.navColor } : {}),
+                  ...(header.navSize ? { fontSize: `${header.navSize}rem` } : {})
+                }}
+              >
+                {t('nav.newArrivals')} · {t('nav.deals')} · {t('nav.brands')}
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        <Card title={t('admin.header.heroText')} subtitle={t('admin.header.heroTextHint')}>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('admin.header.heroFont')}>
+                <Select value={heroStyle.font || 'default'} onChange={(e) => setHeroStyle({ font: e.target.value })}>
+                  {HEADER_FONTS.map((f) => (
+                    <option key={f.id} value={f.id}>{f.label}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t('admin.header.heroBadge')}>
+                <TextInput value={heroStyle.badge || ''} onChange={(e) => setHeroStyle({ badge: e.target.value })} placeholder="Ciar VIP" />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('admin.header.heroTitleSize')}>
+                <Select value={heroStyle.titleSize || 'default'} onChange={(e) => setHeroStyle({ titleSize: e.target.value })}>
+                  {HERO_TITLE_SIZES.map((s) => (
+                    <option key={s.id} value={s.id}>{t(`admin.pages.sizes.${s.id}`)}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t('admin.header.heroSubSize')}>
+                <Select value={heroStyle.subSize || 'default'} onChange={(e) => setHeroStyle({ subSize: e.target.value })}>
+                  {TEXT_SIZES.map((s) => (
+                    <option key={s.id} value={s.id}>{t(`admin.pages.sizes.${s.id}`)}</option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <ColorField label={t('admin.header.heroTitleColor')} value={heroStyle.titleColor} onChange={(v) => setHeroStyle({ titleColor: v })} clearLabel={t('admin.header.clear')} />
+              <ColorField label={t('admin.header.heroSubColor')} value={heroStyle.subColor} onChange={(v) => setHeroStyle({ subColor: v })} clearLabel={t('admin.header.clear')} />
+            </div>
+            <Field label={t('admin.header.heroAlign')}>
+              <div className="flex gap-2">
+                {['start', 'center'].map((a) => (
+                  <button
+                    key={a}
+                    onClick={() => setHeroStyle({ align: a })}
+                    className={`flex-1 px-3 py-2.5 rounded-xl border text-sm font-semibold transition-colors ${
+                      (heroStyle.align || 'start') === a ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    {t(`admin.header.align_${a}`)}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <div className="relative rounded-xl overflow-hidden h-28 bg-midnight-900">
+              {heroSlides[0]?.image && <img src={heroSlides[0].image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />}
+              <div className={`relative h-full flex flex-col justify-center px-5 ${heroStyle.align === 'center' ? 'items-center text-center' : ''}`}>
+                <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-amber-300">{heroStyle.badge || 'Ciar VIP'}</span>
+                <p
+                  className="font-display font-bold text-white leading-tight"
+                  style={{
+                    fontSize: heroTitleSize(heroStyle.titleSize) ? `calc(${heroTitleSize(heroStyle.titleSize)} / 3)` : '1rem',
+                    ...(heroStyle.titleColor ? { color: heroStyle.titleColor } : {}),
+                    ...(headerFontFamily(heroStyle.font) ? { fontFamily: headerFontFamily(heroStyle.font) } : {})
+                  }}
+                >
+                  {heroSlides[0]?.title || 'Hero title'}
+                </p>
+                <p className="text-[10px] text-white/80" style={heroStyle.subColor ? { color: heroStyle.subColor } : undefined}>
+                  {heroSlides[0]?.subtitle || ''}
+                </p>
+              </div>
             </div>
           </div>
         </Card>

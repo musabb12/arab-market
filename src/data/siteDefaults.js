@@ -65,6 +65,112 @@ export const INFO_PAGES = ['privacy', 'terms', 'returns', 'shipping', 'cookies']
 
 export const AD_POSITIONS = ['homeTop', 'homeMiddle', 'homeBottom', 'popup']
 
+export const HERO_TITLE_SIZES = [
+  { id: 'default', label: 'Default', value: null },
+  { id: 'sm', label: 'Small', value: '2.3rem' },
+  { id: 'md', label: 'Medium', value: '3rem' },
+  { id: 'lg', label: 'Large', value: '3.9rem' },
+  { id: 'xl', label: 'X-Large', value: '4.7rem' }
+]
+
+export function heroTitleSize(id) {
+  return HERO_TITLE_SIZES.find((s) => s.id === id)?.value || null
+}
+
+export const SIZE_MEASURE_KEYS = ['chest', 'waist', 'hips', 'shoulder', 'back', 'sleeve', 'length', 'height']
+
+const sgRow = (code, chest, waist, hips, shoulder, back, sleeve, length, height) => ({
+  code,
+  values: { chest, waist, hips, shoulder, back, sleeve, length, height }
+})
+
+export const defaultSizeGuide = {
+  intro: '',
+  sections: [
+    {
+      id: 'women',
+      enabled: true,
+      note: '',
+      columns: ['chest', 'waist', 'hips', 'shoulder', 'length'],
+      rows: [
+        sgRow('XS', '80', '62', '88', '36', '', '', '100'),
+        sgRow('S', '84', '66', '92', '37', '', '', '105'),
+        sgRow('M', '88', '70', '96', '38', '', '', '110'),
+        sgRow('L', '94', '76', '102', '39.5', '', '', '115'),
+        sgRow('XL', '100', '82', '108', '41', '', '', '120'),
+        sgRow('XXL', '106', '88', '114', '42.5', '', '', '125')
+      ]
+    },
+    {
+      id: 'men',
+      enabled: true,
+      note: '',
+      columns: ['chest', 'waist', 'hips', 'shoulder', 'back', 'sleeve'],
+      rows: [
+        sgRow('46', '92', '78', '96', '43', '70', '62', ''),
+        sgRow('48', '96', '82', '100', '44', '71', '63', ''),
+        sgRow('50', '100', '86', '104', '45', '72', '64', ''),
+        sgRow('52', '104', '92', '108', '46', '73', '65', ''),
+        sgRow('54', '110', '98', '112', '47.5', '74', '66', ''),
+        sgRow('56', '116', '104', '116', '49', '75', '66', '')
+      ]
+    },
+    {
+      id: 'kids',
+      enabled: true,
+      note: '',
+      columns: ['height', 'chest', 'waist', 'hips', 'length'],
+      rows: [
+        sgRow('2-3Y', '', '52', '50', '54', '', '', '', '92-98'),
+        sgRow('4-5Y', '', '56', '53', '60', '', '', '', '104-110'),
+        sgRow('6-7Y', '', '60', '56', '66', '', '', '', '116-122'),
+        sgRow('8-9Y', '', '66', '59', '72', '', '', '', '128-134'),
+        sgRow('10-11Y', '', '72', '62', '78', '', '', '', '140-146'),
+        sgRow('12-13Y', '', '78', '66', '84', '', '', '', '152-158')
+      ]
+    },
+    {
+      id: 'baby',
+      enabled: true,
+      note: '',
+      columns: ['height', 'chest', 'waist', 'length'],
+      rows: [
+        sgRow('0-3M', '', '40', '41', '', '', '', '', '55-62'),
+        sgRow('3-6M', '', '43', '44', '', '', '', '', '62-68'),
+        sgRow('6-9M', '', '45', '46', '', '', '', '', '68-74'),
+        sgRow('9-12M', '', '47', '48', '', '', '', '', '74-80'),
+        sgRow('12-18M', '', '49', '49', '', '', '', '', '80-86'),
+        sgRow('18-24M', '', '51', '50', '', '', '', '', '86-92')
+      ]
+    },
+    {
+      id: 'watches',
+      enabled: true,
+      note: 'Watches are sized by case diameter (mm) and strap width, not clothing sizes. Typical cases: 36mm classic, 38–41mm standard, 42–45mm large. Straps are adjustable or sized by wrist circumference (14–22cm).',
+      columns: [],
+      rows: []
+    }
+  ]
+}
+
+export const ADMIN_PERMISSIONS = [
+  'dashboard', 'catalog', 'sales', 'customers', 'platform', 'localization',
+  'design', 'engagement', 'support', 'system'
+]
+
+export const PERMISSION_ROUTES = {
+  dashboard: ['/admin/dashboard', '/admin/analytics'],
+  catalog: ['/admin/products', '/admin/categories', '/admin/brands', '/admin/reviews'],
+  sales: ['/admin/orders', '/admin/coupons', '/admin/promotions'],
+  customers: ['/admin/sellers', '/admin/users'],
+  platform: ['/admin/payments', '/admin/shipping'],
+  localization: ['/admin/languages', '/admin/currencies'],
+  design: ['/admin/appearance', '/admin/header', '/admin/content', '/admin/pages', '/admin/size-guide'],
+  engagement: ['/admin/ai', '/admin/ads', '/admin/fitting', '/admin/social'],
+  support: ['/admin/tickets', '/admin/notifications'],
+  system: ['/admin/admin-users', '/admin/system']
+}
+
 export const defaultSiteData = {
   catalogVersion: CATALOG_VERSION,
   products: defaultProducts.map((p) => ({ ...p, active: true, stockBase: p.stock })),
@@ -99,7 +205,16 @@ export const defaultSiteData = {
       { icon: 'lock', title: 'Secure Payment', subtitle: 'Your payment details are encrypted and never stored.' },
       { icon: 'headset', title: '24/7 Support', subtitle: '24/7 worldwide support' }
     ],
-    testimonials: defaultTestimonials
+    testimonials: defaultTestimonials,
+    heroStyle: {
+      font: 'default',
+      titleColor: '',
+      titleSize: 'default',
+      subColor: '',
+      subSize: 'default',
+      align: 'start',
+      badge: 'Ciar VIP'
+    }
   },
 
   settings: {
@@ -157,12 +272,17 @@ export const defaultSiteData = {
     topBarMessages: [],
     topBarBg: '',
     topBarColor: '',
+    topBarFont: 'default',
     topBarBgImage: '',
     barBg: '',
     barBgImage: '',
     barBgImages: [],
     logoFont: 'default',
     logoSize: null,
+    logoColor: '',
+    navFont: 'default',
+    navColor: '',
+    navSize: null,
     showSearch: true,
     showNavStrip: true,
     showCategoriesMenu: true,
@@ -170,6 +290,43 @@ export const defaultSiteData = {
     showThemeToggle: true,
     customLinks: []
   },
+
+  typography: {
+    bodyFont: 'default',
+    headingFont: 'default',
+    bodySize: 'default',
+    headingSize: 'default',
+    bodyColor: '',
+    headingColor: ''
+  },
+
+  // Admin panel typography — applies to every page inside /admin
+  adminTypography: {
+    font: 'default',
+    size: 15,
+    color: '',
+    headingColor: ''
+  },
+
+  texts: {
+    loginTitle: '',
+    loginSubtitle: '',
+    loginCta: '',
+    registerCta: '',
+    gateMessage: '',
+    announcement: ''
+  },
+
+  loginPage: {
+    bgColor: '',
+    bgImage: '',
+    sideImage: '',
+    font: 'default'
+  },
+
+  customPages: [],
+
+  sizeGuide: defaultSizeGuide,
 
   ads: [],
 

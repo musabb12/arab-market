@@ -3,6 +3,7 @@
 const SIZE_PRESETS = {
   women: ['XS', 'S', 'M', 'L', 'XL'],
   men: ['46', '48', '50', '52', '54', '56'],
+  kids: ['2-3Y', '4-5Y', '6-7Y', '8-9Y', '10-11Y', '12-13Y'],
   shoes: ['36', '37', '38', '39', '40', '41', '42', '43'],
   bags: ['One Size'],
   watches: ['One Size'],
@@ -20,6 +21,7 @@ const SIZE_PRESETS = {
 const FABRIC_HINTS = {
   women: 'Premium couture fabric',
   men: 'Fine wool / silk blend',
+  kids: 'Soft breathable cotton',
   shoes: 'Calf leather',
   bags: 'Full-grain leather',
   watches: 'Sapphire crystal & stainless steel',
@@ -35,20 +37,183 @@ const FABRIC_HINTS = {
 }
 
 const MEASURE_PRESETS = {
-  women: { length: '110–145 cm', bust: 'Made to measure', waist: 'Made to measure', hips: 'Made to measure' },
-  men: { length: 'Jacket 72–78 cm', chest: 'Made to measure', waist: 'Made to measure', sleeve: '62–66 cm' },
-  shoes: { length: 'Insole 23–28 cm', heel: 'As pictured', width: 'Standard' },
-  bags: { length: 'As pictured', width: 'As pictured', depth: 'As pictured', strap: 'Adjustable' },
-  watches: { length: 'Case 38–45 mm', thickness: '8–14 mm', strap: '18–22 mm' },
-  jewelry: { length: 'As pictured', width: 'As pictured' },
-  fragrance: { volume: '50–200 ml' },
-  beauty: { volume: '30–100 ml' },
-  accessories: { length: 'As pictured' },
-  home: { dimensions: 'See specifications' },
-  tech: { dimensions: 'See specifications' },
-  leisure: { length: 'As pictured' },
-  supplements: { netWeight: 'As labeled' },
-  art: { dimensions: 'See certificate' }
+  women: { length: '120 cm', bust: '90 cm', waist: '72 cm', hips: '98 cm', shoulder: '39 cm', sleeve: '58 cm' },
+  men: { length: '74 cm', chest: '104 cm', waist: '88 cm', hips: '102 cm', shoulder: '46 cm', back: '72 cm', sleeve: '64 cm' },
+  kids: { height: '116 cm', chest: '60 cm', waist: '56 cm', length: '52 cm' },
+  shoes: { insole: '26 cm', heel: '3 cm', width: '9.5 cm', shaftHeight: '10 cm' },
+  bags: { length: '32 cm', width: '14 cm', depth: '22 cm', strap: '110–130 cm', handleDrop: '12 cm', weight: '1.1 kg' },
+  watches: { caseSize: '40 mm', thickness: '10 mm', strap: '20 mm', lugWidth: '20 mm', weight: '120 g' },
+  jewelry: { length: '45 cm', width: '2 mm', weight: '8 g' },
+  fragrance: { volume: '100 ml', concentration: 'Eau de parfum' },
+  beauty: { volume: '50 ml', weight: '75 g' },
+  accessories: { length: '110 cm', width: '4 cm' },
+  home: { dimensions: '45×45×60 cm', height: '60 cm', width: '45 cm', weight: '3 kg' },
+  tech: { dimensions: '15×8×2 cm', weight: '200 g' },
+  leisure: { dimensions: '60×30×15 cm', weight: '1.2 kg' },
+  supplements: { netWeight: '500 g', servings: '30' },
+  art: { dimensions: '80×60 cm', frame: '5 cm', weight: '2 kg' }
+}
+
+/**
+ * Automation: picking a type-attribute option auto-fills typical measurements.
+ * Shape: { category: { attrKey: { option: { measureKey: value } } } }
+ */
+export const AUTO_MEASUREMENTS = {
+  bags: {
+    bagType: {
+      handbag: { length: '32 cm', width: '14 cm', depth: '24 cm', strap: '85–95 cm', handleDrop: '12 cm', weight: '1.1 kg' },
+      tote: { length: '38 cm', width: '15 cm', depth: '30 cm', strap: '55–65 cm', handleDrop: '22 cm', weight: '900 g' },
+      clutch: { length: '27 cm', width: '4 cm', depth: '15 cm', strap: 'Chain 120 cm', handleDrop: '—', weight: '450 g' },
+      crossbody: { length: '24 cm', width: '8 cm', depth: '17 cm', strap: '120–140 cm', handleDrop: '—', weight: '700 g' },
+      backpack: { length: '30 cm', width: '14 cm', depth: '40 cm', strap: '45–85 cm', handleDrop: '8 cm', weight: '1.2 kg' },
+      topHandle: { length: '35 cm', width: '16 cm', depth: '26 cm', strap: '90–105 cm', handleDrop: '10 cm', weight: '1.3 kg' }
+    }
+  },
+  watches: {
+    movement: {
+      automatic: { thickness: '12 mm', weight: '145 g' },
+      quartz: { thickness: '8 mm', weight: '95 g' },
+      manual: { thickness: '9 mm', weight: '115 g' },
+      smart: { thickness: '11 mm', weight: '55 g' }
+    }
+  },
+  shoes: {
+    shoeType: {
+      sneakers: { heel: '3 cm', shaftHeight: '8 cm' },
+      heels: { heel: '9 cm', shaftHeight: '7 cm' },
+      loafers: { heel: '2 cm', shaftHeight: '6 cm' },
+      boots: { heel: '4 cm', shaftHeight: '18 cm' },
+      sandals: { heel: '2 cm', shaftHeight: '—' },
+      oxford: { heel: '3 cm', shaftHeight: '7 cm' }
+    }
+  },
+  kids: {
+    ageGroup: {
+      baby: { height: '80 cm', chest: '50 cm', waist: '48 cm', length: '40 cm' },
+      toddler: { height: '98 cm', chest: '55 cm', waist: '52 cm', length: '44 cm' },
+      kids: { height: '134 cm', chest: '66 cm', waist: '60 cm', length: '54 cm' },
+      teens: { height: '160 cm', chest: '80 cm', waist: '66 cm', length: '64 cm' }
+    }
+  },
+  supplements: {
+    form: {
+      powder: { netWeight: '500 g', servings: '25' },
+      capsules: { netWeight: '90 capsules', servings: '45' },
+      gummies: { netWeight: '60 gummies', servings: '30' },
+      liquid: { netWeight: '500 ml', servings: '33' },
+      tablets: { netWeight: '120 tablets', servings: '60' }
+    }
+  }
+}
+
+/** Categories whose size codes carry real body measurements (size details editor). */
+const SIZED_CATEGORIES = ['women', 'men', 'kids', 'shoes', 'leisure']
+
+/**
+ * Per-category structured attributes — select options shown in the admin
+ * product form (add + edit) and rendered on the product detail page.
+ * Option values are stable ids localized via productDetails.opt.* keys.
+ */
+export const ATTRIBUTE_PRESETS = {
+  women: [
+    { key: 'fit', options: ['slim', 'regular', 'oversized', 'relaxed'] },
+    { key: 'occasion', options: ['daily', 'evening', 'formal', 'casual'] },
+    { key: 'neckline', options: ['vNeck', 'crewNeck', 'squareNeck', 'offShoulder', 'highNeck', 'halter'] },
+    { key: 'sleeveStyle', options: ['sleeveless', 'shortSleeve', 'threeQuarter', 'longSleeve', 'bell'] },
+    { key: 'pattern', options: ['solid', 'striped', 'checkered', 'printed', 'embroidered'] },
+    { key: 'care', options: ['dryClean', 'handWash', 'machineWash'] },
+    { key: 'season', options: ['allSeason', 'summer', 'winter', 'midSeason'] }
+  ],
+  men: [
+    { key: 'fit', options: ['slim', 'regular', 'oversized', 'relaxed'] },
+    { key: 'occasion', options: ['daily', 'evening', 'formal', 'casual'] },
+    { key: 'collar', options: ['classic', 'mandarin', 'buttonDown', 'spread', 'polo'] },
+    { key: 'sleeveStyle', options: ['shortSleeve', 'threeQuarter', 'longSleeve'] },
+    { key: 'pattern', options: ['solid', 'striped', 'checkered', 'printed'] },
+    { key: 'care', options: ['dryClean', 'handWash', 'machineWash'] },
+    { key: 'season', options: ['allSeason', 'summer', 'winter', 'midSeason'] }
+  ],
+  kids: [
+    { key: 'ageGroup', options: ['baby', 'toddler', 'kids', 'teens'] },
+    { key: 'occasion', options: ['daily', 'school', 'occasionWear', 'sleepwear', 'sports'] },
+    { key: 'pattern', options: ['solid', 'printed', 'striped', 'character', 'embroidered'] },
+    { key: 'care', options: ['machineWash', 'handWash'] },
+    { key: 'season', options: ['allSeason', 'summer', 'winter', 'midSeason'] }
+  ],
+  shoes: [
+    { key: 'shoeType', options: ['sneakers', 'heels', 'loafers', 'boots', 'sandals', 'oxford', 'mules', 'espadrilles'] },
+    { key: 'heelType', options: ['flat', 'block', 'stiletto', 'wedge', 'platform'] },
+    { key: 'closure', options: ['laces', 'slipOn', 'zip', 'velcro', 'buckle'] },
+    { key: 'toeShape', options: ['round', 'pointed', 'square', 'open', 'almond'] },
+    { key: 'occasion', options: ['daily', 'formal', 'sport', 'evening', 'travel'] }
+  ],
+  bags: [
+    { key: 'bagType', options: ['handbag', 'tote', 'clutch', 'crossbody', 'backpack', 'topHandle', 'hobo', 'bucket', 'beltBag'] },
+    { key: 'closure', options: ['zip', 'magnetic', 'lock', 'flap', 'open', 'drawstring'] },
+    { key: 'strapType', options: ['adjustable', 'detachable', 'chain', 'fixed', 'none'] },
+    { key: 'occasion', options: ['daily', 'evening', 'travel', 'work'] }
+  ],
+  watches: [
+    { key: 'movement', options: ['automatic', 'quartz', 'manual', 'smart', 'solar'] },
+    { key: 'display', options: ['analog', 'digital', 'hybrid'] },
+    { key: 'complication', options: ['none', 'chronograph', 'date', 'moonPhase', 'gmt', 'perpetual'] },
+    { key: 'waterResistance', options: ['none', '30m', '50m', '100m', '200m', '300m+'] },
+    { key: 'glass', options: ['sapphire', 'mineral', 'acrylic', 'hardlex'] },
+    { key: 'bandType', options: ['leather', 'steel', 'gold', 'rubber', 'ceramic', 'nato', 'mesh'] }
+  ],
+  jewelry: [
+    { key: 'material', options: ['gold18', 'gold21', 'gold24', 'silver', 'platinum', 'roseGold', 'vermeil'] },
+    { key: 'gemstone', options: ['diamond', 'pearl', 'emerald', 'ruby', 'sapphire', 'amethyst', 'opal', 'none'] },
+    { key: 'occasion', options: ['daily', 'bridal', 'evening', 'formal'] }
+  ],
+  fragrance: [
+    { key: 'scentFamily', options: ['oriental', 'floral', 'woody', 'fresh', 'oud', 'musk', 'citrus', 'gourmand'] },
+    { key: 'longevity', options: ['longLasting', 'moderate', 'light'] },
+    { key: 'sillage', options: ['intimate', 'moderate', 'strong', 'enormous'] },
+    { key: 'occasion', options: ['daily', 'evening', 'special', 'summer', 'winter', 'office'] }
+  ],
+  beauty: [
+    { key: 'skinType', options: ['all', 'dry', 'oily', 'sensitive', 'combination', 'mature'] },
+    { key: 'benefit', options: ['hydrating', 'antiAging', 'brightening', 'purifying', 'sunProtection', 'soothing', 'exfoliating'] },
+    { key: 'finish', options: ['matte', 'dewy', 'satin', 'luminous', 'natural'] },
+    { key: 'coverage', options: ['sheer', 'medium', 'full', 'buildable'] }
+  ],
+  accessories: [
+    { key: 'material', options: ['leather', 'metal', 'gold', 'silver', 'titanium', 'acetate', 'silk', 'cashmere'] },
+    { key: 'gender', options: ['men', 'women', 'unisex'] },
+    { key: 'style', options: ['classic', 'modern', 'vintage', 'minimalist', 'statement'] },
+    { key: 'occasion', options: ['daily', 'formal', 'evening', 'travel'] }
+  ],
+  home: [
+    { key: 'room', options: ['livingRoom', 'bedroom', 'kitchen', 'dining', 'office', 'outdoor', 'bathroom', 'entryway'] },
+    { key: 'material', options: ['wood', 'metal', 'crystal', 'fabric', 'marble', 'glass', 'rattan', 'velvet'] },
+    { key: 'style', options: ['modern', 'classic', 'industrial', 'scandinavian', 'bohemian', 'artDeco'] },
+    { key: 'assembly', options: ['readyMade', 'partial', 'required'] },
+    { key: 'powerSource', options: ['electric', 'battery', 'rechargeable', 'manual', 'none'] }
+  ],
+  tech: [
+    { key: 'connectivity', options: ['bluetooth', 'wifi', 'usb', 'wireless', 'wired', 'nfc', 'usbc'] },
+    { key: 'warranty', options: ['1year', '2years', '5years', 'lifetime'] },
+    { key: 'battery', options: ['builtin', 'removable', 'rechargeable', 'none'] },
+    { key: 'resistance', options: ['none', 'splash', 'ip67', 'ip68'] }
+  ],
+  leisure: [
+    { key: 'sport', options: ['golf', 'equestrian', 'skiing', 'tennis', 'fitness', 'yachting', 'padel', 'cycling'] },
+    { key: 'level', options: ['beginner', 'intermediate', 'professional'] },
+    { key: 'season', options: ['allSeason', 'summer', 'winter', 'midSeason'] }
+  ],
+  supplements: [
+    { key: 'form', options: ['powder', 'capsules', 'gummies', 'liquid', 'tablets', 'softgels', 'sachets'] },
+    { key: 'goal', options: ['muscle', 'energy', 'recovery', 'immunity', 'weightMgmt', 'general', 'beauty', 'joints'] },
+    { key: 'diet', options: ['vegan', 'glutenFree', 'halal', 'organic', 'keto', 'sugarFree'] }
+  ],
+  art: [
+    { key: 'medium', options: ['oil', 'acrylic', 'watercolor', 'print', 'mixed', 'sculpture', 'photography', 'digital'] },
+    { key: 'style', options: ['abstract', 'classic', 'modern', 'realism', 'popArt', 'calligraphy'] },
+    { key: 'edition', options: ['original', 'limitedEdition', 'openEdition'] },
+    { key: 'signed', options: ['yes', 'no'] },
+    { key: 'framed', options: ['yes', 'no'] }
+  ]
 }
 
 const COLOR_NAMES = {
@@ -122,6 +287,10 @@ export function getCategoryFormConfig(category) {
     measureKeys,
     showFabric,
     showColors,
+    showSizeDetails: SIZED_CATEGORIES.includes(category),
+    sizeDetailsType: category === 'shoes' ? 'shoes' : 'apparel',
+    sizesLabel: ['fragrance', 'beauty', 'supplements'].includes(category) ? 'volumes' : 'sizes',
+    attributes: ATTRIBUTE_PRESETS[category] || [],
     showVolume: ['fragrance', 'beauty', 'supplements'].includes(category)
   }
 }
@@ -150,3 +319,18 @@ export function localizedMeasurements(category, t) {
 export function localizedSizes(category, t) {
   return defaultSizes(category).map((s) => localizePresetText(s, t))
 }
+
+/** Measurement overrides applied when a type-attribute option is picked. */
+export function autoMeasurements(category, attrKey, option) {
+  return AUTO_MEASUREMENTS[category]?.[attrKey]?.[option] || null
+}
+
+/** Countries for origin / designed-in fields — luxury & manufacturing hubs first. */
+export const ORIGIN_COUNTRIES = [
+  'IT', 'FR', 'CH', 'ES', 'PT', 'GB', 'DE', 'US', 'JP', 'KR', 'CN', 'TR', 'IN', 'VN', 'TH',
+  'BD', 'PK', 'EG', 'MA', 'TN', 'SA', 'AE', 'KW', 'QA', 'BH', 'OM', 'JO', 'LB', 'IQ', 'DZ',
+  'NL', 'BE', 'AT', 'SE', 'DK', 'NO', 'FI', 'IE', 'PL', 'CZ', 'GR', 'RO', 'HU', 'UA', 'RU',
+  'CA', 'MX', 'BR', 'AR', 'CL', 'CO', 'PE', 'UY', 'AU', 'NZ', 'ZA', 'IL', 'PS', 'LK', 'NP',
+  'MM', 'KH', 'HK', 'TW', 'SG', 'PH', 'ID', 'MY', 'IR', 'AF', 'UZ', 'KZ', 'GE', 'AM', 'AZ',
+  'NG', 'KE', 'ET', 'GH', 'SN', 'SD', 'SY', 'LY', 'YE', 'IS', 'MT', 'CY', 'LU', 'MC', 'OTHER'
+]

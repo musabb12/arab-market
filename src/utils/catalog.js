@@ -1,5 +1,6 @@
 import { brands as defaultBrands, categories as defaultCategories, subcategoryImage } from '../data/categories.js'
 import { sellers as defaultSellers } from '../data/products.js'
+import { PRODUCT_NAMES_AR } from '../data/productNamesAr.js'
 
 export { subcategoryImage }
 
@@ -54,6 +55,12 @@ export function brandLabel(brandOrId, t) {
   if (!b) return ''
   if (typeof t === 'function') return t(`brands.${b.id}`, { defaultValue: b.name })
   return b.name
+}
+
+export function productDisplayName(p, lang) {
+  if (!p) return ''
+  if (lang && String(lang).startsWith('ar')) return p.nameAr || PRODUCT_NAMES_AR[p.name] || p.name
+  return p.name
 }
 
 export function sellerLabel(sellerOrId, t) {

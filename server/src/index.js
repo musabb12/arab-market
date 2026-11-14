@@ -27,6 +27,8 @@ app.use(
     credentials: true
   })
 )
+// Upload route accepts base64 videos — needs a larger body limit than the rest of the API.
+app.use('/api/upload', express.json({ limit: '90mb' }))
 app.use(express.json({ limit: '12mb' }))
 app.use('/uploads', express.static(uploadsDir))
 

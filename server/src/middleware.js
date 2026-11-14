@@ -88,13 +88,15 @@ export function serializeProduct(p) {
     stock: p.stock,
     ...(() => {
       const raw = parseJson(p.colors, [])
-      if (Array.isArray(raw)) return { colors: raw }
+      if (Array.isArray(raw)) return { colors: raw, videos: [] }
       return {
         colors: raw.swatches || [],
         colorVariants: raw.variants || [],
         sizes: raw.sizes || [],
         fabric: raw.fabric || '',
         measurements: raw.measurements || {},
+        attributes: raw.attributes || {},
+        videos: raw.videos || [],
         subcategory: raw.subcategory || ''
       }
     })(),

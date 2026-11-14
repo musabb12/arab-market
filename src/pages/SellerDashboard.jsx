@@ -32,6 +32,7 @@ export default function SellerDashboard() {
     price: '',
     stock: '10',
     image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=80',
+    videos: [],
     description: ''
   })
 
@@ -66,10 +67,11 @@ export default function SellerDashboard() {
         price: Number(productForm.price),
         stock: Number(productForm.stock),
         image: productForm.image,
+        videos: productForm.videos,
         description: productForm.description
       })
       toast('Product created')
-      setProductForm((f) => ({ ...f, name: '', price: '', description: '' }))
+      setProductForm((f) => ({ ...f, name: '', price: '', videos: [], description: '' }))
       await load()
       setTab('products')
     } catch (err) {
@@ -237,6 +239,15 @@ export default function SellerDashboard() {
                       label={t('admin.common.image', { defaultValue: 'Image' })}
                       value={productForm.image}
                       onChange={(url) => setProductForm({ ...productForm, image: url })}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <ImageUploader
+                      media="video"
+                      multiple
+                      label={t('admin.products.videos', { defaultValue: 'Product videos' })}
+                      values={productForm.videos}
+                      onChangeValues={(videos) => setProductForm({ ...productForm, videos })}
                     />
                   </div>
                   <textarea placeholder="Description" className={`md:col-span-2 ${input}`} rows={3} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} />

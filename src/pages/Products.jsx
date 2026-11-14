@@ -28,7 +28,13 @@ export default function Products() {
     let list = [...products]
     if (cat !== 'all') list = list.filter((p) => p.category === cat)
     if (brand !== 'all') list = list.filter((p) => p.brand === brand)
-    if (q) list = list.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()) || p.description.toLowerCase().includes(q.toLowerCase()))
+    if (q) list = list.filter((p) => {
+      const needle = q.toLowerCase()
+      return p.name.toLowerCase().includes(needle)
+        || (p.description || '').toLowerCase().includes(needle)
+        || (p.shortDesc || '').toLowerCase().includes(needle)
+        || (p.tags || []).some((tg) => tg.toLowerCase().includes(needle))
+    })
     list = list.filter((p) => p.price >= minP && p.price <= maxP)
     if (minR > 0) list = list.filter((p) => p.rating >= minR)
     switch (sort) {

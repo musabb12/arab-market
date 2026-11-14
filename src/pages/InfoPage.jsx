@@ -7,7 +7,7 @@ import Icon from '../components/Icons.jsx'
 import { useStore } from '../context/StoreContext.jsx'
 import { headerFontFamily, textSizeValue } from '../data/siteDefaults.js'
 
-const contentMap = {
+export const contentMap = {
   privacy: {
     key: 'privacyTitle',
     introKey: 'privacyIntro',
@@ -71,7 +71,8 @@ export default function InfoPage() {
     }
   }, [i18n.language])
 
-  if (!cfg) {
+  const isCustomPage = !cfg && custom
+  if (!cfg && !isCustomPage) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-24 text-center">
         <h2 className="font-display text-3xl font-semibold text-midnight-900 dark:text-white">{t('notFound.title')}</h2>
@@ -82,9 +83,9 @@ export default function InfoPage() {
     )
   }
 
-  const title = custom?.title?.trim() || t(`info.${cfg.key}`)
-  const intro = custom?.intro?.trim() || t(`info.${cfg.introKey}`)
-  const icon = custom?.icon || cfg.icon
+  const title = custom?.title?.trim() || (cfg ? t(`info.${cfg.key}`) : page)
+  const intro = custom?.intro?.trim() || (cfg ? t(`info.${cfg.introKey}`) : '')
+  const icon = custom?.icon || cfg?.icon || 'document'
 
   const pageFont = headerFontFamily(custom?.font)
   const fontStyle = pageFont ? { fontFamily: pageFont } : null
@@ -101,7 +102,7 @@ export default function InfoPage() {
   const customSections = (custom?.sections || []).filter((s) => s.title?.trim() || s.text?.trim())
   const sections = customSections.length
     ? customSections.map((s, i) => ({ n: i + 1, title: s.title, text: s.text }))
-    : Array.from({ length: cfg.count }, (_, i) => {
+    : Array.from({ length: cfg?.count || 0 }, (_, i) => {
         const n = i + 1
         return {
           n,
@@ -112,7 +113,7 @@ export default function InfoPage() {
 
   return (
     <div>
-      <PageHero title={title} subtitle={intro} crumb={title} theme={cfg.theme} />
+      <PageHero title={title} subtitle={intro} crumb={title} theme={cfg?.theme || 'info'} />
       <Breadcrumb items={[{ label: title }]} />
 
       <section className="relative py-12 md:py-16 bg-slate-50 dark:bg-midnight-950">

@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext.jsx'
 import Icon from './Icons.jsx'
-import { subcategoryLabel, subcategoryImage } from '../utils/catalog.js'
+import { subcategoryLabel, subcategoryImage, productDisplayName } from '../utils/catalog.js'
 import { headerFontFamily } from '../data/siteDefaults.js'
 
-function Dropdown({ trigger, children, align = 'right' }) {
+function Dropdown({ trigger, children, align = 'right', iconButton = false }) {
   const [open, setOpen] = useState(false)
+  const [flipped, setFlipped] = useState(false)
   const ref = useRef(null)
+  const panelRef = useRef(null)
   useEffect(() => {
     const close = (e) => {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false)
@@ -17,27 +19,59 @@ function Dropdown({ trigger, children, align = 'right' }) {
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [])
+  // Keep the panel inside the viewport: compute both candidate anchors from the
+  // trigger rect (never measure the panel — it may be hidden or mid-animation)
+  useLayoutEffect(() => {
+    if (!open) { setFlipped(false); return }
+    const check = () => {
+      const host = ref.current
+      const panel = panelRef.current
+      if (!host || !panel) return
+      const hr = host.getBoundingClientRect()
+      if (!hr.width) return
+      const w = panel.offsetWidth || 240
+      const vw = window.innerWidth
+      // left-0 puts left edge at trigger's left; right-0 puts right edge at trigger's right
+      const leftOverflow = hr.left + w > vw - 8
+      const rightOverflow = hr.right - w < 8
+      if (align === 'right') setFlipped(rightOverflow && !leftOverflow)
+      else setFlipped(leftOverflow && !rightOverflow)
+    }
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [open, align])
+  const anchor = (align === 'right') !== flipped ? 'right-0' : 'left-0'
   return (
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-all ${
-          open
-            ? 'border-brand-200 bg-brand-50 text-brand-700'
-            : 'border-slate-200 bg-white text-midnight-800 hover:border-slate-300 hover:bg-slate-50 dark:border-white/15 dark:bg-midnight-900 dark:text-white dark:hover:bg-midnight-800'
-        }`}
+        className={
+          iconButton
+            ? `inline-flex items-center gap-1 rounded-full p-2 sm:p-2.5 transition-colors text-midnight-900 dark:text-white ${
+                open ? 'bg-slate-100 dark:bg-white/10' : 'hover:bg-slate-50 dark:hover:bg-white/10'
+              }`
+            : `inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-all ${
+                open
+                  ? 'border-brand-200 bg-brand-50 text-brand-700'
+                  : 'border-slate-200 bg-white text-midnight-800 hover:border-slate-300 hover:bg-slate-50 dark:border-white/15 dark:bg-midnight-900 dark:text-white dark:hover:bg-midnight-800'
+              }`
+        }
       >
         {trigger}
-        <Icon name="chevronDown" size={13} className={`opacity-60 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        {!iconButton && (
+          <Icon name="chevronDown" size={13} className={`opacity-60 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        )}
       </button>
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={panelRef}
             initial={{ opacity: 0, y: 8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
             transition={{ duration: 0.18 }}
-            className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-full mt-2 bg-white dark:bg-midnight-900 rounded-2xl shadow-lift border border-slate-100 dark:border-white/10 py-2 min-w-[200px] z-50`}
+            className={`absolute ${anchor} top-full mt-2 bg-white dark:bg-midnight-900 rounded-2xl shadow-lift border border-slate-100 dark:border-white/10 py-2 min-w-[200px] max-w-[calc(100vw-1.5rem)] max-h-[80vh] overflow-y-auto z-50`}
           >
             {children}
           </motion.div>
@@ -62,6 +96,7 @@ export default function Navbar() {
     user,
     logout,
     categories,
+    products,
     activeLanguages,
     activeCurrencies,
     settings,
@@ -74,6 +109,8 @@ export default function Navbar() {
   const [query, setQuery] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [catOpen, setCatOpen] = useState(false)
+  const [activeCatKey, setActiveCatKey] = useState(null)
+  const [drawerCat, setDrawerCat] = useState(null)
   const [msgIndex, setMsgIndex] = useState(0)
   const catRef = useRef(null)
   const headerRef = useRef(null)
@@ -84,6 +121,8 @@ export default function Navbar() {
   const customTopMessages = (header.topBarMessages || []).filter((m) => m && m.trim())
   const messages = customTopMessages.length ? customTopMessages : [t('topBar.msg1'), t('topBar.ship'), t('topBar.msg2'), t('topBar.msg3')]
   const logoFont = headerFontFamily(header.logoFont)
+  const topBarFont = headerFontFamily(header.topBarFont)
+  const navFont = headerFontFamily(header.navFont)
   const barImages = [header.barBgImage, ...(header.barBgImages || [])].filter(Boolean)
   const [bgIndex, setBgIndex] = useState(0)
 
@@ -134,12 +173,48 @@ export default function Navbar() {
   const stripLinks = [
     { to: '/products', label: t('home.forYouAll') },
     { to: '/new-arrivals', label: t('nav.newArrivals') },
-    ...(siteData.fitting?.navLink !== false ? [{ to: '/fitting-room', label: t('nav.fittingRoom'), accent: true }] : []),
     ...categories.map((c) => ({ to: `/category/${c.id}`, label: t(c.nameKey) })),
     { to: '/deals', label: t('nav.deals'), accent: true },
     { to: '/brands', label: t('nav.brands') },
     ...(header.customLinks || []).filter((l) => l.to && l.label).map((l) => ({ to: l.to, label: l.label }))
   ]
+
+  // SHEIN-style mega menu: sidebar rows → circular tiles grid + "picks for you"
+  const megaRows = [
+    { key: 'new', to: '/new-arrivals', label: t('nav.newArrivals') },
+    { key: 'deals', to: '/deals', label: t('nav.deals'), accent: true },
+    ...categories.map((c) => ({ key: c.id, to: `/category/${c.id}`, label: t(c.nameKey), cat: c }))
+  ]
+  const activeRow = megaRows.find((r) => r.key === activeCatKey) || megaRows.find((r) => r.cat) || megaRows[0]
+
+  const productTile = (p) => ({ to: `/product/${p.id}`, img: p.image, label: productDisplayName(p, i18n.language) })
+  const megaTiles = (() => {
+    if (!activeRow) return []
+    if (activeRow.cat) {
+      const c = activeRow.cat
+      const subTiles = (c.subcategories || []).map((s) => ({
+        to: `/products?q=${encodeURIComponent(s)}&category=${c.id}`,
+        img: subcategoryImage(s, c.image),
+        label: subcategoryLabel(t, s)
+      }))
+      const catProducts = products
+        .filter((p) => p.category === c.id)
+        .slice(0, Math.max(0, 24 - subTiles.length))
+        .map(productTile)
+      return [
+        { to: activeRow.to, img: c.image, label: t('nav.shopAll', { defaultValue: 'Shop all' }) },
+        ...subTiles,
+        ...catProducts
+      ]
+    }
+    const pool = activeRow.key === 'deals'
+      ? products.filter((p) => p.badges?.includes('flashSale'))
+      : (products.filter((p) => p.badges?.includes('newArrival')).length ? products.filter((p) => p.badges?.includes('newArrival')) : products)
+    return pool.slice(0, 24).map(productTile)
+  })()
+
+  const featuredPicks = products.filter((p) => p.badges?.includes('featured') || p.badges?.includes('bestSeller'))
+  const picksForYou = (featuredPicks.length ? featuredPicks : products).slice(0, 9)
 
   const getStripMax = () => {
     const viewport = stripViewportRef.current
@@ -203,8 +278,36 @@ export default function Navbar() {
     { to: '/gift-cards', key: 'gifts.title' }
   ]
 
+  const languageMenu = (
+    <div className="max-h-80 overflow-y-auto">
+      {activeLanguages.map((l) => (
+        <button
+          key={l.code}
+          onClick={() => setLanguage(l.code)}
+          className={`w-full text-start px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${l.code === language ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}
+        >
+          <span className="flex h-6 w-9 items-center justify-center rounded-md bg-slate-900 text-white text-[10px] font-bold">{l.short || l.code.toUpperCase()}</span>
+          <span>{l.name}</span>
+          {l.code === language && <Icon name="check" size={14} className="ms-auto" />}
+        </button>
+      ))}
+    </div>
+  )
+
+  const currencyMenu = activeCurrencies.map((c) => (
+    <button
+      key={c.code}
+      onClick={() => setCurrency(c.code)}
+      className={`w-full text-start px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${c.code === currency ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}
+    >
+      <span>{c.code}</span>
+      <span className="text-slate-400 text-xs">{c.symbol}</span>
+      {c.code === currency && <Icon name="check" size={14} className="ms-auto" />}
+    </button>
+  ))
+
   return (
-    <header ref={headerRef} className="fixed top-0 inset-x-0 z-50">
+    <header ref={headerRef} className="fixed top-0 inset-x-0 z-50 overflow-x-clip">
       {header.topBarEnabled !== false && (
       <div
         className="hidden md:flex bg-midnight-950 text-white h-8 items-center justify-center overflow-hidden px-4"
@@ -221,7 +324,10 @@ export default function Navbar() {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.3 }}
             className="text-[11px] sm:text-xs tracking-wide truncate"
-            style={header.topBarColor ? { color: header.topBarColor } : undefined}
+            style={{
+              ...(header.topBarColor ? { color: header.topBarColor } : {}),
+              ...(topBarFont ? { fontFamily: topBarFont } : {})
+            }}
           >
             <span className="text-amber-300 me-2">✦</span>
             {messages[msgIndex]}
@@ -231,23 +337,25 @@ export default function Navbar() {
       )}
 
       <div
-        className="relative bg-white dark:bg-midnight-950 border-b border-slate-100 dark:border-white/10 overflow-hidden"
+        className="relative z-20 bg-white dark:bg-midnight-950 border-b border-slate-100 dark:border-white/10"
         style={{
           ...(header.barBg ? { background: header.barBg } : {})
         }}
       >
-        {barImages.map((src, i) => (
-          <div
-            key={i}
-            className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
-            style={{
-              opacity: (barImages.length > 1 ? i === bgIndex % barImages.length : i === 0) ? 1 : 0,
-              backgroundImage: `url(${src})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center'
-            }}
-          />
-        ))}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {barImages.map((src, i) => (
+            <div
+              key={i}
+              className="absolute inset-0 transition-opacity duration-1000"
+              style={{
+                opacity: (barImages.length > 1 ? i === bgIndex % barImages.length : i === 0) ? 1 : 0,
+                backgroundImage: `url(${src})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center'
+              }}
+            />
+          ))}
+        </div>
         <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2 sm:gap-3 md:gap-5">
           <button
             className="md:hidden p-2 -ms-2 text-midnight-900 dark:text-white"
@@ -262,7 +370,8 @@ export default function Navbar() {
               className={`block truncate ${logoFont ? '' : 'font-display'} font-extrabold tracking-tight text-midnight-900 dark:text-white text-[1.7rem] sm:text-3xl md:text-[2.4rem] leading-none`}
               style={{
                 ...(logoFont ? { fontFamily: logoFont } : {}),
-                ...(header.logoSize ? { fontSize: `${header.logoSize}rem` } : {})
+                ...(header.logoSize ? { fontSize: `${header.logoSize}rem` } : {}),
+                ...(header.logoColor ? { color: header.logoColor } : {})
               }}
             >
               {settings?.siteName || 'Ciar'} <span className="text-brand-600">{settings?.siteSuffix || 'VIP'}</span>
@@ -287,6 +396,16 @@ export default function Navbar() {
           </form>
           )}
 
+          {siteData.fitting?.navLink !== false && (
+            <Link
+              to="/fitting-room"
+              className="hidden md:inline-flex shrink-0 items-center gap-2 px-4 py-2.5 rounded-full bg-brand-600 text-white text-sm font-bold hover:bg-brand-700 transition-colors shadow-sm"
+            >
+              <Icon name="ruler" size={17} />
+              <span>{t('nav.fittingRoom')}</span>
+            </Link>
+          )}
+
           <div className="flex shrink-0 items-center gap-0 sm:gap-1 ms-auto">
             <div className="hidden lg:flex items-center gap-1.5 me-1">
               <Dropdown
@@ -298,19 +417,7 @@ export default function Navbar() {
                   </>
                 }
               >
-                <div className="max-h-80 overflow-y-auto">
-                  {activeLanguages.map((l) => (
-                    <button
-                      key={l.code}
-                      onClick={() => setLanguage(l.code)}
-                      className={`w-full text-start px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${l.code === language ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}
-                    >
-                      <span className="flex h-6 w-9 items-center justify-center rounded-md bg-slate-900 text-white text-[10px] font-bold">{l.short || l.code.toUpperCase()}</span>
-                      <span>{l.name}</span>
-                      {l.code === language && <Icon name="check" size={14} className="ms-auto" />}
-                    </button>
-                  ))}
-                </div>
+                {languageMenu}
               </Dropdown>
 
               <Dropdown
@@ -322,17 +429,23 @@ export default function Navbar() {
                   </>
                 }
               >
-                {activeCurrencies.map((c) => (
-                  <button
-                    key={c.code}
-                    onClick={() => setCurrency(c.code)}
-                    className={`w-full text-start px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${c.code === currency ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}
-                  >
-                    <span>{c.code}</span>
-                    <span className="text-slate-400 text-xs">{c.symbol}</span>
-                    {c.code === currency && <Icon name="check" size={14} className="ms-auto" />}
-                  </button>
-                ))}
+                {currencyMenu}
+              </Dropdown>
+            </div>
+
+            {/* Compact language dropdown on small screens */}
+            <div className="lg:hidden flex items-center">
+              <Dropdown
+                iconButton
+                align={menuAlign}
+                trigger={
+                  <>
+                    <Icon name="globe" size={20} />
+                    <span className="text-[11px] font-bold uppercase">{(language || 'ar').slice(0, 2)}</span>
+                  </>
+                }
+              >
+                {languageMenu}
               </Dropdown>
             </div>
 
@@ -421,28 +534,50 @@ export default function Navbar() {
           </div>
         </div>
 
-        {header.showSearch !== false && (
-        <form onSubmit={submitSearch} className="md:hidden px-4 pb-2.5">
-          <div className="flex items-center rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-midnight-900 overflow-hidden">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('search.placeholder')}
-              className="flex-1 bg-transparent px-4 py-2 text-sm outline-none text-midnight-900 dark:text-white"
-            />
-            <button type="submit" className="px-4 text-midnight-900 dark:text-white" aria-label={t('search.button')}>
-              <Icon name="search" size={17} />
-            </button>
-          </div>
-        </form>
+        {(header.showSearch !== false || siteData.fitting?.navLink !== false) && (
+        <div className="md:hidden px-4 pb-2.5 flex items-center gap-2">
+          {header.showSearch !== false && (
+          <form onSubmit={submitSearch} className="flex-1">
+            <div className="flex items-center rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-midnight-900 overflow-hidden">
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('search.placeholder')}
+                className="flex-1 bg-transparent px-4 py-2 text-sm outline-none text-midnight-900 dark:text-white"
+              />
+              <button type="submit" className="px-4 text-midnight-900 dark:text-white" aria-label={t('search.button')}>
+                <Icon name="search" size={17} />
+              </button>
+            </div>
+          </form>
+          )}
+          {siteData.fitting?.navLink !== false && (
+            <Link
+              to="/fitting-room"
+              className="shrink-0 flex items-center justify-center h-9 w-9 rounded-full bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+              aria-label={t('nav.fittingRoom')}
+              title={t('nav.fittingRoom')}
+            >
+              <Icon name="ruler" size={17} />
+            </Link>
+          )}
+        </div>
         )}
       </div>
 
       {header.showNavStrip !== false && (
-      <nav className="relative z-10 hidden md:block bg-white dark:bg-midnight-950 border-b border-slate-200 dark:border-white/10 shadow-[0_6px_18px_-16px_rgba(15,33,55,0.6)]">
+      <nav
+        className="relative z-10 hidden md:block bg-white dark:bg-midnight-950 border-b border-slate-200 dark:border-white/10 shadow-[0_6px_18px_-16px_rgba(15,33,55,0.6)]"
+        style={navFont ? { fontFamily: navFont } : undefined}
+      >
         <div className="max-w-7xl mx-auto px-4 flex items-center gap-2">
           {header.showCategoriesMenu !== false && (
-          <div className="relative hidden md:block shrink-0" ref={catRef}>
+          <div
+            className="hidden md:block shrink-0"
+            ref={catRef}
+            onMouseEnter={() => setCatOpen(true)}
+            onMouseLeave={() => setCatOpen(false)}
+          >
             <button
               onClick={() => setCatOpen((o) => !o)}
               className={`flex items-center gap-2 py-3 pe-3 text-sm font-bold transition-colors ${catOpen ? 'text-brand-600' : 'text-midnight-900 dark:text-white hover:text-brand-600'}`}
@@ -458,36 +593,101 @@ export default function Navbar() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 8 }}
                   transition={{ duration: 0.18 }}
-                  className="absolute start-0 top-full w-[min(92vw,1040px)] bg-white dark:bg-midnight-900 rounded-b-2xl shadow-lift border border-slate-100 dark:border-white/10 grid grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-5 p-6 z-50"
+                  className="absolute inset-x-0 top-full bg-white dark:bg-midnight-900 shadow-lift border-b border-slate-100 dark:border-white/10 z-50 overflow-hidden"
                 >
-                  {categories.map((c) => (
-                    <div key={c.id} className="min-w-0">
-                      <Link to={`/category/${c.id}`} className="group flex items-center gap-2.5 mb-3" onClick={() => setCatOpen(false)}>
-                        <img src={c.image} alt="" className="h-11 w-11 rounded-full object-cover ring-2 ring-amber-400/50" loading="lazy" />
-                        <span className="text-sm font-bold text-midnight-900 dark:text-white group-hover:text-brand-600 transition-colors">{t(c.nameKey)}</span>
-                      </Link>
-                      <div className="flex flex-wrap gap-3">
-                        {(c.subcategories || []).slice(0, 4).map((s) => (
+                  <div className="flex max-h-[480px]">
+                    {/* Sidebar — فئات */}
+                    <div className="w-48 lg:w-56 shrink-0 overflow-y-auto no-scrollbar border-e border-slate-100 dark:border-white/10 py-3">
+                      <p className="px-4 pb-2 flex items-center gap-2 text-sm font-black text-midnight-900 dark:text-white">
+                        <Icon name="layoutGrid" size={15} />
+                        {t('nav.categories')}
+                      </p>
+                      {megaRows.map((r) => (
+                        <Link
+                          key={r.key}
+                          to={r.to}
+                          onMouseEnter={() => setActiveCatKey(r.key)}
+                          onClick={() => setCatOpen(false)}
+                          className={`flex items-center gap-2 px-4 py-2.5 text-[13px] transition-colors ${
+                            activeRow?.key === r.key
+                              ? 'bg-slate-100 dark:bg-white/10 font-bold text-midnight-900 dark:text-white'
+                              : r.accent
+                                ? 'font-semibold text-red-600 hover:bg-slate-50 dark:hover:bg-white/5'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="truncate">{r.label}</span>
+                          <Icon name={ltr ? 'chevronRight' : 'chevronLeft'} size={13} className="ms-auto shrink-0 opacity-50" />
+                        </Link>
+                      ))}
+                    </div>
+
+                    {/* Center — circular tiles for the hovered row */}
+                    <div className="flex-1 min-w-0 overflow-y-auto no-scrollbar p-5">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <p className="text-sm font-bold text-midnight-900 dark:text-white">
+                          {t('nav.mayAlsoLike', { defaultValue: 'You may also like' })}
+                        </p>
+                        <Link
+                          to={activeRow?.to || '/products'}
+                          onClick={() => setCatOpen(false)}
+                          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
+                        >
+                          {activeRow?.label}
+                          <Icon name={ltr ? 'chevronRight' : 'chevronLeft'} size={12} />
+                        </Link>
+                      </div>
+                      <div className="grid grid-cols-4 gap-x-3 gap-y-5 lg:grid-cols-7 xl:grid-cols-8">
+                        {megaTiles.map((tile, i) => (
                           <Link
-                            key={s}
-                            to={`/products?q=${encodeURIComponent(s)}&category=${c.id}`}
+                            key={`${activeRow?.key}-${i}`}
+                            to={tile.to}
                             onClick={() => setCatOpen(false)}
-                            className="group/sub flex flex-col items-center gap-1 w-[4.25rem]"
+                            className="group flex flex-col items-center gap-1.5"
                           >
                             <img
-                              src={subcategoryImage(s, c.image)}
+                              src={tile.img}
                               alt=""
                               loading="lazy"
-                              className="h-11 w-11 rounded-full object-cover ring-1 ring-slate-200 dark:ring-white/15 group-hover/sub:ring-amber-500 transition-all"
+                              className="h-16 w-16 rounded-full object-cover ring-1 ring-slate-200 transition-all group-hover:scale-105 group-hover:ring-amber-500 dark:ring-white/15 lg:h-[4.5rem] lg:w-[4.5rem]"
                             />
-                            <span className="text-[10px] leading-tight text-center text-slate-500 dark:text-slate-400 group-hover/sub:text-brand-600 line-clamp-2">
-                              {subcategoryLabel(t, s)}
+                            <span className="line-clamp-2 w-full text-center text-[10px] leading-tight text-slate-500 group-hover:text-brand-600 dark:text-slate-400">
+                              {tile.label}
                             </span>
                           </Link>
                         ))}
                       </div>
                     </div>
-                  ))}
+
+                    {/* Picks for you — مختارات من أجلك */}
+                    <div className="hidden w-60 shrink-0 overflow-y-auto no-scrollbar border-s border-slate-100 p-5 dark:border-white/10 lg:block">
+                      <p className="mb-4 flex items-center gap-1.5 text-sm font-black text-brand-600">
+                        <Icon name="layoutGrid" size={15} />
+                        {t('nav.picksForYou', { defaultValue: 'Picks for you' })}
+                      </p>
+                      <div className="grid grid-cols-3 gap-3">
+                        {picksForYou.map((p) => (
+                          <Link
+                            key={p.id}
+                            to={`/product/${p.id}`}
+                            onClick={() => setCatOpen(false)}
+                            title={p.name}
+                            className="group"
+                          >
+                            <img
+                              src={p.image}
+                              alt=""
+                              loading="lazy"
+                              className="h-16 w-16 rounded-full object-cover ring-1 ring-slate-200 transition-all group-hover:scale-105 group-hover:ring-brand-500 dark:ring-white/15"
+                            />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  {/* Bottom fade — blur + gradient like SHEIN */}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 backdrop-blur-[3px] [mask-image:linear-gradient(to_top,black_0%,transparent_100%)]" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white/90 via-white/50 to-transparent dark:from-midnight-900/90 dark:via-midnight-900/50" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -523,6 +723,10 @@ export default function Navbar() {
                             ? 'text-red-600 hover:text-red-700'
                             : 'text-slate-600 dark:text-slate-300 hover:text-midnight-900 dark:hover:text-white'
                       }`}
+                      style={{
+                        ...(header.navColor && !active && !l.accent ? { color: header.navColor } : {}),
+                        ...(header.navSize ? { fontSize: `${header.navSize}rem` } : {})
+                      }}
                     >
                       {l.label}
                       {active && <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-midnight-900 dark:bg-white" />}
@@ -603,13 +807,54 @@ export default function Navbar() {
                   </Link>
                 ))}
                 <span className="block px-4 mt-4 mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{t('nav.categories')}</span>
-                <div className="grid grid-cols-2 gap-1 px-2">
-                  {categories.map((c) => (
-                    <Link key={c.id} to={`/category/${c.id}`} className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-white/5">
-                      <img src={c.image} alt="" className="h-8 w-8 rounded-full object-cover" loading="lazy" />
-                      <span className="text-xs font-medium text-midnight-900 dark:text-white truncate">{t(c.nameKey)}</span>
-                    </Link>
-                  ))}
+                <div className="px-2">
+                  {categories.map((c) => {
+                    const expanded = drawerCat === c.id
+                    return (
+                      <div key={c.id} className="rounded-lg">
+                        <div className={`flex items-center gap-2 px-2 py-2 rounded-lg ${expanded ? 'bg-slate-50 dark:bg-white/5' : 'hover:bg-slate-50 dark:hover:bg-white/5'}`}>
+                          <img src={c.image} alt="" className="h-8 w-8 rounded-full object-cover" loading="lazy" />
+                          <Link to={`/category/${c.id}`} className="flex-1 min-w-0 text-xs font-medium text-midnight-900 dark:text-white truncate">
+                            {t(c.nameKey)}
+                          </Link>
+                          {(c.subcategories || []).length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setDrawerCat(expanded ? null : c.id)}
+                              className="p-1 text-slate-400"
+                              aria-label={t('nav.categories')}
+                            >
+                              <Icon name="chevronDown" size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                            </button>
+                          )}
+                        </div>
+                        <AnimatePresence>
+                          {expanded && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="grid grid-cols-3 gap-2 px-2 pb-3 pt-1">
+                                {(c.subcategories || []).map((s) => (
+                                  <Link
+                                    key={s}
+                                    to={`/products?q=${encodeURIComponent(s)}&category=${c.id}`}
+                                    className="flex flex-col items-center gap-1"
+                                  >
+                                    <img src={subcategoryImage(s, c.image)} alt="" loading="lazy" className="h-12 w-12 rounded-full object-cover ring-1 ring-slate-200 dark:ring-white/15" />
+                                    <span className="line-clamp-2 text-center text-[9px] leading-tight text-slate-500 dark:text-slate-400">{subcategoryLabel(t, s)}</span>
+                                  </Link>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )
+                  })}
                 </div>
                 {header.showTrackOrder !== false && (
                   <Link to="/track-order" className="block px-4 py-3 mt-3 text-sm font-medium text-midnight-900 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 rounded-lg">{t('nav.trackOrder')}</Link>

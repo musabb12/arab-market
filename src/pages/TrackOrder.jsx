@@ -125,6 +125,27 @@ export default function TrackOrder() {
                   <p className="font-semibold text-midnight-900">{formatDate(new Date(Date.now() + (found.delivery === 'express' ? 3 : 7) * 86400000).toISOString())}</p>
                 </div>
               </div>
+
+              <div className="mt-5 grid sm:grid-cols-3 gap-4 border-t border-slate-100 pt-4 text-sm">
+                <div>
+                  <p className="text-xs text-slate-400 mb-1">{t('tracking.shippingMethod')}</p>
+                  <p className="font-semibold text-midnight-900">
+                    {found.delivery === 'express' ? t('tracking.methodExpress') : t('tracking.methodStandard')}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-400 mb-1">{t('tracking.shipTo')}</p>
+                  <p className="font-semibold text-midnight-900">
+                    {[found.address?.city || found.city, found.address?.country || found.country].filter(Boolean).join(', ') || '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-400 mb-1">{t('tracking.orderTotal')}</p>
+                  <p className="font-semibold text-brand-600">
+                    {formatPrice(found.total ?? found.subtotal ?? found.items?.reduce((s, i) => s + i.product.price * i.qty, 0) ?? 0)}
+                  </p>
+                </div>
+              </div>
               <div className="mt-5 border-t border-slate-100 pt-4 space-y-3">
                 {found.items.map((item) => (
                   <div key={item.id} className="flex items-center gap-3">
@@ -137,8 +158,17 @@ export default function TrackOrder() {
                   </div>
                 ))}
               </div>
-              <div className="flex justify-end mt-4">
-                <Link to="/help" className="text-sm font-semibold text-brand-600 hover:underline">{t('help.contactSupport')}</Link>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <p className="text-xs text-slate-500">{t('tracking.needHelp')}</p>
+                <div className="flex items-center gap-2">
+                  <Link to="/help" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-midnight-900 hover:border-brand-400 transition-colors">
+                    <Icon name="headset" size={14} />
+                    {t('help.contactSupport')}
+                  </Link>
+                  <Link to="/contact" className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:brightness-110 transition-all">
+                    {t('nav.contact')}
+                  </Link>
+                </div>
               </div>
             </div>
           </motion.div>

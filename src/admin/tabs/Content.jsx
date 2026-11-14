@@ -1,11 +1,33 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../../context/StoreContext.jsx'
-import { SectionTitle, Card, Button, Field, TextInput, Textarea, Toggle } from '../ui.jsx'
+import { SectionTitle, Card, Button, Field, TextInput, Textarea, Toggle, Select } from '../ui.jsx'
 import Icon from '../../components/Icons.jsx'
 import ImageUploader from '../../components/ImageUploader.jsx'
+import { HEADER_FONTS, TEXT_SIZES, HERO_TITLE_SIZES } from '../../data/siteDefaults.js'
 
 const ICONS = ['truck', 'refresh', 'lock', 'headset', 'sparkle', 'zap', 'gift', 'tag']
+
+function SlideColor({ label, value, onChange }) {
+  return (
+    <Field label={label}>
+      <div className="flex items-center gap-1.5">
+        <input
+          type="color"
+          value={value || '#ffffff'}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-9 w-11 rounded-lg border border-slate-200 cursor-pointer shrink-0"
+        />
+        <TextInput dir="ltr" value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="#ffffff" />
+        {value ? (
+          <button onClick={() => onChange('')} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 shrink-0">
+            <Icon name="close" size={13} />
+          </button>
+        ) : null}
+      </div>
+    </Field>
+  )
+}
 
 export default function Content() {
   const { t } = useTranslation()
@@ -60,7 +82,38 @@ export default function Content() {
                   <ImageUploader label={t('admin.common.image')} value={s.image} onChange={(url) => setSlide(s.id, { image: url })} />
                 </div>
                 <Field label={t('admin.content.titleLabel')}><TextInput value={s.title} onChange={(e) => setSlide(s.id, { title: e.target.value })} /></Field>
+                <Field label={t('admin.content.titleAr')}><TextInput value={s.titleAr || ''} onChange={(e) => setSlide(s.id, { titleAr: e.target.value })} /></Field>
                 <Field label={t('admin.content.subtitleLabel')}><TextInput value={s.subtitle} onChange={(e) => setSlide(s.id, { subtitle: e.target.value })} /></Field>
+                <Field label={t('admin.content.subtitleAr')}><TextInput value={s.subtitleAr || ''} onChange={(e) => setSlide(s.id, { subtitleAr: e.target.value })} /></Field>
+                <div className="md:col-span-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
+                  <p className="text-[11px] font-bold text-slate-500 mb-3">{t('admin.content.slideTextStyle')}</p>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <Field label={t('admin.header.heroFont')}>
+                      <Select value={s.style?.font || 'default'} onChange={(e) => setSlide(s.id, { style: { ...(s.style || {}), font: e.target.value } })}>
+                        {HEADER_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                      </Select>
+                    </Field>
+                    <Field label={t('admin.header.heroTitleSize')}>
+                      <Select value={s.style?.titleSize || 'default'} onChange={(e) => setSlide(s.id, { style: { ...(s.style || {}), titleSize: e.target.value } })}>
+                        {HERO_TITLE_SIZES.map((z) => <option key={z.id} value={z.id}>{t(`admin.pages.sizes.${z.id}`)}</option>)}
+                      </Select>
+                    </Field>
+                    <Field label={t('admin.header.heroSubSize')}>
+                      <Select value={s.style?.subSize || 'default'} onChange={(e) => setSlide(s.id, { style: { ...(s.style || {}), subSize: e.target.value } })}>
+                        {TEXT_SIZES.map((z) => <option key={z.id} value={z.id}>{t(`admin.pages.sizes.${z.id}`)}</option>)}
+                      </Select>
+                    </Field>
+                    <SlideColor label={t('admin.header.heroTitleColor')} value={s.style?.titleColor} onChange={(v) => setSlide(s.id, { style: { ...(s.style || {}), titleColor: v } })} />
+                    <SlideColor label={t('admin.header.heroSubColor')} value={s.style?.subColor} onChange={(v) => setSlide(s.id, { style: { ...(s.style || {}), subColor: v } })} />
+                    <Field label={t('admin.header.heroAlign')}>
+                      <Select value={s.style?.align || ''} onChange={(e) => setSlide(s.id, { style: { ...(s.style || {}), align: e.target.value } })}>
+                        <option value="">{t('admin.content.inheritStyle')}</option>
+                        <option value="start">{t('admin.header.align_start')}</option>
+                        <option value="center">{t('admin.header.align_center')}</option>
+                      </Select>
+                    </Field>
+                  </div>
+                </div>
               </div>
             </Card>
           ))}
@@ -73,6 +126,9 @@ export default function Content() {
           <Field label={t('admin.content.announcement')}>
             <TextInput value={content.announcement} onChange={(e) => setContent({ announcement: e.target.value })} />
           </Field>
+          <Field label={t('admin.content.announcementAr')}>
+            <TextInput value={content.announcementAr || ''} onChange={(e) => setContent({ announcementAr: e.target.value })} />
+          </Field>
           <div className="mt-4"><Button onClick={() => { toast(t('admin.common.saved')) }}>{t('admin.common.save')}</Button></div>
         </Card>
       )}
@@ -82,9 +138,13 @@ export default function Content() {
           <div className="grid md:grid-cols-2 gap-4">
             <img src={content.promo.image} alt="" className="h-32 w-full object-cover rounded-xl md:col-span-2" />
             <Field label={t('admin.common.code')}><TextInput value={content.promo.badge} onChange={(e) => setContent({ promo: { ...content.promo, badge: e.target.value } })} /></Field>
+            <Field label={t('admin.content.badgeAr')}><TextInput value={content.promo.badgeAr || ''} onChange={(e) => setContent({ promo: { ...content.promo, badgeAr: e.target.value } })} /></Field>
             <Field label={t('admin.common.add')}><TextInput value={content.promo.cta} onChange={(e) => setContent({ promo: { ...content.promo, cta: e.target.value } })} /></Field>
-            <Field label={t('admin.content.titleLabel')} className="md:col-span-2"><TextInput value={content.promo.title} onChange={(e) => setContent({ promo: { ...content.promo, title: e.target.value } })} /></Field>
-            <Field label={t('admin.content.subtitleLabel')} className="md:col-span-2"><Textarea rows={2} value={content.promo.subtitle} onChange={(e) => setContent({ promo: { ...content.promo, subtitle: e.target.value } })} /></Field>
+            <Field label={t('admin.content.ctaAr')}><TextInput value={content.promo.ctaAr || ''} onChange={(e) => setContent({ promo: { ...content.promo, ctaAr: e.target.value } })} /></Field>
+            <Field label={t('admin.content.titleLabel')}><TextInput value={content.promo.title} onChange={(e) => setContent({ promo: { ...content.promo, title: e.target.value } })} /></Field>
+            <Field label={t('admin.content.titleAr')}><TextInput value={content.promo.titleAr || ''} onChange={(e) => setContent({ promo: { ...content.promo, titleAr: e.target.value } })} /></Field>
+            <Field label={t('admin.content.subtitleLabel')}><Textarea rows={2} value={content.promo.subtitle} onChange={(e) => setContent({ promo: { ...content.promo, subtitle: e.target.value } })} /></Field>
+            <Field label={t('admin.content.subtitleAr')}><Textarea rows={2} value={content.promo.subtitleAr || ''} onChange={(e) => setContent({ promo: { ...content.promo, subtitleAr: e.target.value } })} /></Field>
             <div className="md:col-span-2">
               <ImageUploader label={t('admin.common.image')} value={content.promo.image} onChange={(url) => setContent({ promo: { ...content.promo, image: url } })} />
             </div>
@@ -96,14 +156,20 @@ export default function Content() {
         <Card title={t('admin.content.features')} subtitle={t('admin.content.subtitle')}>
           <div className="space-y-4">
             {content.features.map((f, i) => (
-              <div key={i} className="grid md:grid-cols-[100px_1fr_1fr] gap-3 items-end border border-slate-100 rounded-xl p-4">
-                <Field label={t('admin.common.image')}>
-                  <select value={f.icon} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, icon: e.target.value } : x)) })} className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none">
-                    {ICONS.map((ic) => <option key={ic} value={ic}>{ic}</option>)}
-                  </select>
-                </Field>
-                <Field label={t('admin.content.titleLabel')}><TextInput value={f.title} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, title: e.target.value } : x)) })} /></Field>
-                <Field label={t('admin.content.subtitleLabel')}><TextInput value={f.subtitle} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, subtitle: e.target.value } : x)) })} /></Field>
+              <div key={i} className="border border-slate-100 rounded-xl p-4">
+                <div className="grid md:grid-cols-[100px_1fr_1fr] gap-3 items-end">
+                  <Field label={t('admin.common.image')}>
+                    <select value={f.icon} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, icon: e.target.value } : x)) })} className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none">
+                      {ICONS.map((ic) => <option key={ic} value={ic}>{ic}</option>)}
+                    </select>
+                  </Field>
+                  <Field label={t('admin.content.titleLabel')}><TextInput value={f.title} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, title: e.target.value } : x)) })} /></Field>
+                  <Field label={t('admin.content.subtitleLabel')}><TextInput value={f.subtitle} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, subtitle: e.target.value } : x)) })} /></Field>
+                </div>
+                <div className="grid md:grid-cols-2 gap-3 items-end mt-3">
+                  <Field label={t('admin.content.titleAr')}><TextInput value={f.titleAr || ''} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, titleAr: e.target.value } : x)) })} /></Field>
+                  <Field label={t('admin.content.subtitleAr')}><TextInput value={f.subtitleAr || ''} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, subtitleAr: e.target.value } : x)) })} /></Field>
+                </div>
               </div>
             ))}
           </div>
@@ -114,9 +180,12 @@ export default function Content() {
         <Card title={t('admin.common.customer')} subtitle={t('admin.content.subtitle')}>
           <div className="space-y-4">
             {content.testimonials.map((tm, i) => (
-              <div key={i} className="border border-slate-100 rounded-xl p-4 grid md:grid-cols-[150px_1fr] gap-3">
-                <Field label={t('admin.common.name')}><TextInput value={tm.name} onChange={(e) => setContent({ testimonials: content.testimonials.map((x, xi) => (xi === i ? { ...x, name: e.target.value } : x)) })} /></Field>
-                <Field label={t('admin.reviews.comment')}><TextInput value={tm.text} onChange={(e) => setContent({ testimonials: content.testimonials.map((x, xi) => (xi === i ? { ...x, text: e.target.value } : x)) })} /></Field>
+              <div key={i} className="border border-slate-100 rounded-xl p-4">
+                <div className="grid md:grid-cols-[150px_1fr] gap-3">
+                  <Field label={t('admin.common.name')}><TextInput value={tm.name} onChange={(e) => setContent({ testimonials: content.testimonials.map((x, xi) => (xi === i ? { ...x, name: e.target.value } : x)) })} /></Field>
+                  <Field label={t('admin.reviews.comment')}><TextInput value={tm.text} onChange={(e) => setContent({ testimonials: content.testimonials.map((x, xi) => (xi === i ? { ...x, text: e.target.value } : x)) })} /></Field>
+                </div>
+                <Field label={t('admin.content.textAr')} className="mt-3"><TextInput value={tm.textAr || ''} onChange={(e) => setContent({ testimonials: content.testimonials.map((x, xi) => (xi === i ? { ...x, textAr: e.target.value } : x)) })} /></Field>
               </div>
             ))}
           </div>

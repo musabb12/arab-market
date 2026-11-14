@@ -40,7 +40,9 @@ export default function ProductCard({ product, index = 0 }) {
       transition={{ duration: 0.4, delay: (index % 5) * 0.04 }}
       className="group relative"
     >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-slate-100 dark:bg-midnight-800">
+      <div className="relative aspect-[3/4] rounded-2xl bg-gradient-to-br from-amber-200 via-amber-500 to-amber-300 p-[2px] shadow-[0_10px_30px_-15px_rgba(180,120,20,0.55)] transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_18px_45px_-15px_rgba(180,120,20,0.75)]">
+        <div className="relative h-full w-full overflow-hidden rounded-[14px] bg-white p-[2px] dark:bg-midnight-950">
+          <div className="relative h-full w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-midnight-800">
         <Link to={`/product/${product.id}`} className="block h-full w-full">
           <img
             src={product.image}
@@ -93,10 +95,12 @@ export default function ProductCard({ product, index = 0 }) {
           <Icon name="cart" size={14} />
           {t('common.addToCart')}
         </button>
+          </div>
+        </div>
       </div>
 
       <div className="pt-2.5 px-0.5">
-        <p className="text-[11px] font-bold tracking-[0.04em] text-slate-600 dark:text-slate-300 truncate">{brandLabel(brand, t)}</p>
+        <p className="text-[11px] font-bold tracking-[0.04em] text-amber-700 dark:text-amber-400 truncate">{brandLabel(brand, t)}</p>
         <Link to={`/product/${product.id}`}>
           <h3 className="mt-0.5 text-[13px] text-midnight-900 dark:text-slate-100 truncate hover:text-brand-600 transition-colors" dir="auto">{product.name}</h3>
         </Link>

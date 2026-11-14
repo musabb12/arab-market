@@ -59,17 +59,25 @@ function packColorsMeta(d) {
   if (d.colorsMeta && typeof d.colorsMeta === 'object') return JSON.stringify(d.colorsMeta)
   if (d.colors && !Array.isArray(d.colors) && typeof d.colors === 'object') return JSON.stringify(d.colors)
   const swatches = Array.isArray(d.colors) ? d.colors : []
-  if (d.sizes || d.fabric || d.measurements || d.subcategory || d.colorVariants) {
+  if (d.sizes || d.fabric || d.measurements || d.subcategory || d.colorVariants || d.videos) {
     return JSON.stringify({
       swatches,
       variants: d.colorVariants || [],
       sizes: d.sizes || [],
       fabric: d.fabric || '',
       measurements: d.measurements || {},
+      videos: d.videos || [],
       subcategory: d.subcategory || ''
     })
   }
   return JSON.stringify(swatches)
+}
+
+async function mergeVideos(productId, videos) {
+  const existing = await prisma.product.findUnique({ where: { id: productId }, select: { colors: true } })
+  const raw = parseJson(existing?.colors, [])
+  const meta = Array.isArray(raw) ? { swatches: raw } : raw || {}
+  return JSON.stringify({ ...meta, videos: Array.isArray(videos) ? videos : [] })
 }
 
 router.post('/products', async (req, res) => {
@@ -123,7 +131,9 @@ router.patch('/products/:id', async (req, res) => {
       : {}),
     ...(d.colors != null || d.colorsMeta != null || d.sizes != null || d.fabric != null || d.measurements != null || d.subcategory != null
       ? { colors: packColorsMeta(d) }
-      : {})
+      : d.videos != null
+        ? { colors: await mergeVideos(req.params.id, d.videos) }
+        : {})
   }
   const product = await prisma.product.update({
     where: { id: req.params.id },

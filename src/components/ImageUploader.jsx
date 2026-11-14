@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from './Icons.jsx'
-import { uploadImageFile, uploadImageFiles } from '../utils/imageUpload.js'
+import { uploadImageFile, uploadImageFiles, uploadVideoFile, uploadVideoFiles } from '../utils/imageUpload.js'
+import { videoThumb, videoKind } from '../utils/video.js'
 
 function parseList(value, values, multiple) {
   if (multiple) {
@@ -29,7 +30,8 @@ export default function ImageUploader({
   multiple = false,
   label,
   hint,
-  className = ''
+  className = '',
+  media = 'image'
 }) {
   const { t } = useTranslation()
   const inputRef = useRef(null)
@@ -39,6 +41,7 @@ export default function ImageUploader({
   const [urlDraft, setUrlDraft] = useState('')
   const [error, setError] = useState('')
 
+  const isVideo = media === 'video'
   const list = parseList(value, values, multiple)
 
   const emit = (nextList) => {
@@ -52,20 +55,20 @@ export default function ImageUploader({
   }
 
   const handleFiles = async (fileList) => {
-    const files = Array.from(fileList || []).filter((f) => f.type?.startsWith('image/'))
+    const files = Array.from(fileList || []).filter((f) => f.type?.startsWith(isVideo ? 'video/' : 'image/'))
     if (!files.length) return
     setBusy(true)
     setError('')
     try {
       if (multiple) {
-        const uploaded = await uploadImageFiles(files)
+        const uploaded = isVideo ? await uploadVideoFiles(files) : await uploadImageFiles(files)
         emit([...list, ...uploaded])
       } else {
-        const url = await uploadImageFile(files[0])
+        const url = isVideo ? await uploadVideoFile(files[0]) : await uploadImageFile(files[0])
         emit([url])
       }
-    } catch {
-      setError(t('common.uploadFailed', { defaultValue: 'Upload failed' }))
+    } catch (err) {
+      setError(err?.message || t('common.uploadFailed', { defaultValue: 'Upload failed' }))
     } finally {
       setBusy(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -93,11 +96,17 @@ export default function ImageUploader({
     if (!multiple) setShowUrl(false)
   }
 
-  const uploadLabel = multiple
-    ? (list.length
-      ? t('common.addMoreImages', { defaultValue: 'Add more photos' })
-      : t('common.uploadImages', { defaultValue: 'Upload photos' }))
-    : t('common.uploadImage', { defaultValue: 'Upload from device' })
+  const uploadLabel = isVideo
+    ? (multiple
+      ? (list.length
+        ? t('common.addMoreVideos', { defaultValue: 'Add more videos' })
+        : t('common.uploadVideos', { defaultValue: 'Upload videos' }))
+      : t('common.uploadVideo', { defaultValue: 'Upload video' }))
+    : multiple
+      ? (list.length
+        ? t('common.addMoreImages', { defaultValue: 'Add more photos' })
+        : t('common.uploadImages', { defaultValue: 'Upload photos' }))
+      : t('common.uploadImage', { defaultValue: 'Upload from device' })
 
   return (
     <div className={className}>
@@ -106,7 +115,9 @@ export default function ImageUploader({
           <p className="block text-xs font-semibold text-slate-700">{label}</p>
           {multiple && list.length > 0 && (
             <span className="text-[11px] font-semibold text-slate-600">
-              {t('common.imagesCount', { count: list.length, defaultValue: '{{count}} photos' })}
+              {isVideo
+                ? t('common.videosCount', { count: list.length, defaultValue: '{{count}} videos' })
+                : t('common.imagesCount', { count: list.length, defaultValue: '{{count}} photos' })}
             </span>
           )}
         </div>
@@ -143,16 +154,20 @@ export default function ImageUploader({
             {t('common.useUrl', { defaultValue: 'Use URL' })}
           </button>
           <p className="text-xs font-medium text-slate-600">
-            {hint || (multiple
-              ? t('common.uploadHintMultiple', { defaultValue: 'Select or drag several images at once (JPG, PNG, WebP)' })
-              : t('common.uploadHint', { defaultValue: 'Drag & drop or choose a file (JPG, PNG, WebP)' }))}
+            {hint || (isVideo
+              ? (multiple
+                ? t('common.uploadHintVideoMultiple', { defaultValue: 'MP4/WebM up to 60 MB, or paste YouTube / Vimeo / direct video links' })
+                : t('common.uploadHintVideo', { defaultValue: 'Drag & drop or choose a video (MP4, WebM)' }))
+              : (multiple
+                ? t('common.uploadHintMultiple', { defaultValue: 'Select or drag several images at once (JPG, PNG, WebP)' })
+                : t('common.uploadHint', { defaultValue: 'Drag & drop or choose a file (JPG, PNG, WebP)' })))}
           </p>
         </div>
 
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept={isVideo ? 'video/*' : 'image/*'}
           multiple={multiple}
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
@@ -179,7 +194,11 @@ export default function ImageUploader({
           <div className={`mt-4 grid gap-3 ${multiple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2'}`}>
             {list.map((src, idx) => (
               <div key={`${String(src).slice(0, 40)}-${idx}`} className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                <img src={src} alt="" className="h-28 w-full object-cover" />
+                {isVideo ? (
+                  <VideoPreview src={src} />
+                ) : (
+                  <img src={src} alt="" className="h-28 w-full object-cover" />
+                )}
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-midnight-900/80 to-transparent p-2">
                   {multiple && (
                     <div className="flex gap-1">
@@ -218,6 +237,35 @@ export default function ImageUploader({
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Small preview tile for a video entry — YouTube thumb, video first frame, or icon tile. */
+function VideoPreview({ src }) {
+  const thumb = videoThumb(src)
+  const kind = videoKind(src)
+  return (
+    <div className="relative h-28 w-full bg-midnight-950">
+      {thumb ? (
+        <img src={thumb} alt="" className="h-full w-full object-cover" />
+      ) : kind === 'file' ? (
+        <video src={src} muted preload="metadata" className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-white/60">
+          <Icon name="video" size={26} />
+        </span>
+      )}
+      <span className="absolute inset-0 flex items-center justify-center">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-midnight-900/80 text-white shadow ring-1 ring-white/40">
+          <Icon name="play" size={14} className="ms-0.5 fill-current" />
+        </span>
+      </span>
+      {kind !== 'file' && (
+        <span className="absolute top-1.5 start-1.5 rounded-md bg-red-600/90 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
+          {kind}
+        </span>
+      )}
     </div>
   )
 }

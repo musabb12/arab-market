@@ -11,6 +11,7 @@ import PaymentBrand, { NETWORK_BRANDS } from '../components/PaymentBrand.jsx'
 import CircleLink from '../components/CircleLink.jsx'
 import MobileStoreFeed from '../components/MobileStoreFeed.jsx'
 import { AdSlot, AdPopup } from '../components/AdBanner.jsx'
+import { headerFontFamily, textSizeValue, heroTitleSize } from '../data/siteDefaults.js'
 
 function HomeTitle({ title, subtitle, action, light = false }) {
   return (
@@ -112,11 +113,13 @@ export default function Home() {
   const isMember = Boolean(user)
   const canBrowse = isMember || settings?.requireLogin === false
 
+  const ar = i18n.language === 'ar'
   const heroSlides = (content.heroSlides || []).filter((s) => s.enabled !== false).map((s) => ({
     id: s.id,
     image: s.image,
-    title: t(`home.slides.${s.id}.title`, { defaultValue: s.title }),
-    sub: t(`home.slides.${s.id}.subtitle`, { defaultValue: s.subtitle })
+    title: (ar && s.titleAr) || t(`home.slides.${s.id}.title`, { defaultValue: s.title }),
+    sub: (ar && s.subtitleAr) || t(`home.slides.${s.id}.subtitle`, { defaultValue: s.subtitle }),
+    style: s.style
   }))
 
   useEffect(() => {
@@ -149,10 +152,29 @@ export default function Home() {
   const appProduct = products.find((p) => p.category === 'watches' && p.badges?.includes('featured')) || products[0]
 
   const testimonialText = (tm) => {
+    if (ar && tm.textAr) return tm.textAr
     const key = `home.testimonialsText.${(tm.name || '').replace(/[^a-z]/gi, '')}`
     return i18n.getFixedT('en')(key, { defaultValue: '' }) === tm.text ? t(key) : tm.text
   }
+  const heroStyle = content.heroStyle || {}
   const activeSlide = heroSlides[slide] || heroSlides[0]
+  // Per-slide text style overrides the global heroStyle ('default'/empty = inherit)
+  const slideOverrides = Object.fromEntries(
+    Object.entries(activeSlide?.style || {}).filter(([, v]) => v && v !== 'default')
+  )
+  const slideStyle = { ...heroStyle, ...slideOverrides }
+  const slideFont = headerFontFamily(slideStyle.font)
+  const heroTitleStyle = {
+    ...(slideFont ? { fontFamily: slideFont } : {}),
+    ...(slideStyle.titleColor ? { color: slideStyle.titleColor } : {}),
+    ...(heroTitleSize(slideStyle.titleSize) ? { fontSize: heroTitleSize(slideStyle.titleSize) } : {})
+  }
+  const heroSubStyle = {
+    ...(slideFont ? { fontFamily: slideFont } : {}),
+    ...(slideStyle.subColor ? { color: slideStyle.subColor } : {}),
+    ...(textSizeValue(slideStyle.subSize) ? { fontSize: textSizeValue(slideStyle.subSize) } : {})
+  }
+  const heroCenter = slideStyle.align === 'center'
   const shopLink = (to) => (canBrowse ? to : '/login')
   const shopState = (to) => (canBrowse ? undefined : { from: to })
   const go = (dir) => setSlide((s) => (s + dir + heroSlides.length) % heroSlides.length)
@@ -195,17 +217,21 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-xl"
+              className={`max-w-xl ${heroCenter ? 'mx-auto text-center' : ''}`}
             >
               <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.3em] text-amber-300 mb-4">
                 <span className="h-px w-8 bg-amber-300" />
-                Ciar VIP
+                {heroStyle.badge || 'Ciar VIP'}
+                {heroCenter && <span className="h-px w-8 bg-amber-300" />}
               </span>
-              <h1 className="font-display text-4xl md:text-6xl font-bold text-white leading-[1.1] mb-4 [text-shadow:0_2px_12px_rgba(0,0,0,0.45)]">
+              <h1
+                className="font-display text-4xl md:text-6xl font-bold text-white leading-[1.1] mb-4 [text-shadow:0_2px_12px_rgba(0,0,0,0.45)]"
+                style={heroTitleStyle}
+              >
                 {activeSlide?.title}
               </h1>
-              <p className="text-white/85 text-base md:text-lg leading-relaxed mb-7 max-w-lg">{activeSlide?.sub}</p>
-              <div className="flex flex-wrap items-center gap-3">
+              <p className={`text-white/85 text-base md:text-lg leading-relaxed mb-7 max-w-lg ${heroCenter ? 'mx-auto' : ''}`} style={heroSubStyle}>{activeSlide?.sub}</p>
+              <div className={`flex flex-wrap items-center gap-3 ${heroCenter ? 'justify-center' : ''}`}>
                 {canBrowse ? (
                   <>
                     <Link to="/products" className="group px-7 py-3.5 rounded-full bg-white text-midnight-950 font-bold text-sm flex items-center gap-2 hover:bg-amber-100 transition-colors">
@@ -478,7 +504,7 @@ export default function Home() {
                     transition={{ delay: 0.2, duration: 0.55 }}
                     className="font-display text-3xl sm:text-4xl md:text-[2.75rem] lg:text-5xl font-bold text-white leading-[1.15] mb-4 max-w-xl"
                   >
-                    {t('home.promoTitle', { defaultValue: content.promo.title })}
+                    {(ar && content.promo.titleAr) || t('home.promoTitle', { defaultValue: content.promo.title })}
                   </motion.h2>
 
                   <motion.p
@@ -488,7 +514,7 @@ export default function Home() {
                     transition={{ delay: 0.28, duration: 0.5 }}
                     className="text-sm md:text-base text-white/65 mb-8 leading-relaxed max-w-md"
                   >
-                    {t('home.promoSubtitle', { defaultValue: content.promo.subtitle })}
+                    {(ar && content.promo.subtitleAr) || t('home.promoSubtitle', { defaultValue: content.promo.subtitle })}
                   </motion.p>
 
                   <motion.div
@@ -503,7 +529,7 @@ export default function Home() {
                         to="/deals"
                         className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl text-sm font-semibold text-white bg-brand-600 shadow-lg shadow-orange-900/25 transition-all hover:brightness-110 hover:-translate-y-0.5"
                       >
-                        {t('home.promoCta', { defaultValue: content.promo.cta })}
+                        {(ar && content.promo.ctaAr) || t('home.promoCta', { defaultValue: content.promo.cta })}
                         <Icon name="arrowRight" size={16} className="transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
                       </Link>
                     ) : (
@@ -511,7 +537,7 @@ export default function Home() {
                         to="/register"
                         className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl text-sm font-semibold text-white bg-brand-600 shadow-lg shadow-orange-900/25 transition-all hover:brightness-110 hover:-translate-y-0.5"
                       >
-                        {t('home.promoCta', { defaultValue: content.promo.cta })}
+                        {(ar && content.promo.ctaAr) || t('home.promoCta', { defaultValue: content.promo.cta })}
                         <Icon name="arrowRight" size={16} className="transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
                       </Link>
                     )}
@@ -535,7 +561,7 @@ export default function Home() {
                     <div className="absolute -inset-8 rounded-full bg-white/5 blur-2xl" />
                     <div className="relative rounded-[1.75rem] border border-white/15 bg-white/[0.08] backdrop-blur-xl px-9 py-8 text-center shadow-2xl min-w-[11rem]">
                       <p className="text-[10px] tracking-[0.22em] uppercase text-white/45 mb-2">
-                        {t('home.promoBadge', { defaultValue: content.promo.badge })}
+                        {(ar && content.promo.badgeAr) || t('home.promoBadge', { defaultValue: content.promo.badge })}
                       </p>
                       <p className="font-display text-5xl md:text-6xl font-bold leading-none text-brand-500">
                         {t('home.promoDiscount')}

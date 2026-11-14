@@ -67,3 +67,44 @@ export async function uploadImageFiles(files, options) {
   }
   return urls
 }
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('Failed to read file'))
+    reader.readAsDataURL(file)
+  })
+}
+
+/**
+ * Upload a video to the API. Server rejections (too large, bad type) throw;
+ * on network failure small clips fall back to a data URL so previews still work.
+ */
+export async function uploadVideoFile(file) {
+  const dataUrl = await fileToDataUrl(file)
+  try {
+    const headers = { 'Content-Type': 'application/json' }
+    const token = getStoredToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+    const res = await fetch(`${API_BASE}/upload`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ dataUrl, name: file.name || 'video.mp4' })
+    })
+    const data = await res.json().catch(() => null)
+    if (res.ok && data?.url) return data.url
+    throw new Error(data?.error || `Upload failed (HTTP ${res.status})`)
+  } catch (err) {
+    if (err instanceof TypeError && dataUrl.length <= 2 * 1024 * 1024) return dataUrl
+    throw err
+  }
+}
+
+export async function uploadVideoFiles(files) {
+  const urls = []
+  for (const file of Array.from(files || [])) {
+    urls.push(await uploadVideoFile(file))
+  }
+  return urls
+}

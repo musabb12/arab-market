@@ -65,7 +65,8 @@ async function main() {
         variants: p.colorVariants || [],
         sizes: p.sizes || [],
         fabric: p.fabric || '',
-        measurements: p.measurements || {}
+        measurements: p.measurements || {},
+        videos: p.videos || []
       }),
       description: p.description || '',
       specs: JSON.stringify(p.specs || []),

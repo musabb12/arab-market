@@ -41,6 +41,7 @@ import About from './pages/About.jsx'
 import Contact from './pages/Contact.jsx'
 import HelpCenter from './pages/HelpCenter.jsx'
 import InfoPage from './pages/InfoPage.jsx'
+import SizeGuide from './pages/SizeGuide.jsx'
 import FittingRoom from './pages/FittingRoom.jsx'
 import NotFound from './pages/NotFound.jsx'
 
@@ -65,6 +66,7 @@ import AppearanceTab from './admin/tabs/Appearance.jsx'
 import ContentTab from './admin/tabs/Content.jsx'
 import HeaderTab from './admin/tabs/Header.jsx'
 import PagesTab from './admin/tabs/Pages.jsx'
+import SizeGuideTab from './admin/tabs/SizeGuide.jsx'
 import SocialTab from './admin/tabs/Social.jsx'
 import AITab from './admin/tabs/AI.jsx'
 import AdsTab from './admin/tabs/Ads.jsx'
@@ -121,6 +123,7 @@ export default function App() {
         <Route path="content" element={<ContentTab />} />
         <Route path="header" element={<HeaderTab />} />
         <Route path="pages" element={<PagesTab />} />
+        <Route path="size-guide" element={<SizeGuideTab />} />
         <Route path="social" element={<SocialTab />} />
         <Route path="ai" element={<AITab />} />
         <Route path="ads" element={<AdsTab />} />
@@ -139,6 +142,7 @@ export default function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/help" element={<HelpCenter />} />
         <Route path="/info/:page" element={<InfoPage />} />
+        <Route path="/size-guide" element={<SizeGuide />} />
         <Route path="/fitting-room" element={<FittingRoom />} />
         <Route path="/sell" element={<Sell />} />
         <Route path="/login" element={<Login />} />

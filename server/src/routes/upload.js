@@ -15,22 +15,31 @@ const EXT = {
   'image/jpg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
-  'image/gif': 'gif'
+  'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/x-m4v': 'm4v',
+  'video/ogg': 'ogv'
 }
+
+const MAX_IMAGE = 8 * 1024 * 1024
+const MAX_VIDEO = 60 * 1024 * 1024
 
 router.post('/', (req, res) => {
   try {
     const dataUrl = req.body?.dataUrl
-    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
-      return res.status(400).json({ error: 'Invalid image payload' })
+    const match = typeof dataUrl === 'string' && dataUrl.match(/^data:((?:image|video)\/[a-zA-Z0-9.+-]+);base64,(.+)$/)
+    if (!match) {
+      return res.status(400).json({ error: 'Invalid media payload' })
     }
-    const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/)
-    if (!match) return res.status(400).json({ error: 'Invalid data URL' })
     const mime = match[1].toLowerCase()
-    const ext = EXT[mime] || 'jpg'
+    const isVideo = mime.startsWith('video/')
+    const ext = EXT[mime] || (isVideo ? 'mp4' : 'jpg')
     const buf = Buffer.from(match[2], 'base64')
-    if (buf.length > 8 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Image too large (max 8MB)' })
+    const max = isVideo ? MAX_VIDEO : MAX_IMAGE
+    if (buf.length > max) {
+      return res.status(400).json({ error: isVideo ? 'Video too large (max 60MB)' : 'Image too large (max 8MB)' })
     }
     const filename = `${Date.now()}-${randomBytes(4).toString('hex')}.${ext}`
     fs.writeFileSync(path.join(uploadsDir, filename), buf)

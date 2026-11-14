@@ -5,10 +5,20 @@ import { motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext.jsx'
 import { api } from '../api/client.js'
 import Icon from '../components/Icons.jsx'
+import { headerFontFamily } from '../data/siteDefaults.js'
 
 function AuthShell({ title, subtitle, cta, children, side }) {
+  const { siteData } = useStore()
+  const lp = siteData?.loginPage || {}
+  const lpFont = headerFontFamily(lp.font)
   return (
-    <div className="relative overflow-hidden min-h-[80vh] bg-gradient-to-br from-slate-50 via-white to-brand-50/40">
+    <div
+      className="relative overflow-hidden min-h-[80vh] bg-gradient-to-br from-slate-50 via-white to-brand-50/40"
+      style={{
+        ...(lp.bgColor ? { background: lp.bgColor } : {}),
+        ...(lp.bgImage ? { backgroundImage: `url(${lp.bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {})
+      }}
+    >
       <div
         className="pointer-events-none absolute -top-32 start-1/4 h-80 w-80 rounded-full opacity-40 blur-3xl"
         style={{ background: 'radial-gradient(circle, rgba(224,68,24,0.2), transparent 70%)' }}
@@ -35,7 +45,10 @@ function AuthShell({ title, subtitle, cta, children, side }) {
           className="max-w-md mx-auto w-full"
         >
           <div className="bg-white rounded-3xl border border-slate-100 shadow-soft p-8">
-            <p className="font-display text-2xl md:text-[1.65rem] font-bold text-midnight-900 leading-snug mb-3">
+            <p
+              className="font-display text-2xl md:text-[1.65rem] font-bold text-midnight-900 leading-snug mb-3"
+              style={lpFont ? { fontFamily: lpFont } : undefined}
+            >
               {title}
             </p>
             <p className="text-sm text-slate-700 leading-relaxed mb-3">{subtitle}</p>
@@ -64,7 +77,9 @@ export function Login() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { login } = useStore()
+  const { login, siteData } = useStore()
+  const texts = siteData?.texts || {}
+  const lp = siteData?.loginPage || {}
   const [form, setForm] = useState({ email: '', password: '', remember: true })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -87,20 +102,21 @@ export function Login() {
 
   const side = {
     ...sideImages.login,
+    image: lp.sideImage || sideImages.login.image,
     quote: t('auth.welcomeBody'),
     author: t('brand')
   }
 
   return (
     <AuthShell
-      title={t('auth.welcomeTitle')}
-      subtitle={t('auth.welcomeBody')}
-      cta={t('auth.welcomeLoginCta')}
+      title={texts.loginTitle || t('auth.welcomeTitle')}
+      subtitle={texts.loginSubtitle || t('auth.welcomeBody')}
+      cta={texts.loginCta || t('auth.welcomeLoginCta')}
       side={side}
     >
       {from && from !== '/' && (
         <div className="mb-4 text-sm text-brand-700 bg-brand-50 border border-brand-100 rounded-xl px-4 py-3">
-          {t('auth.gateSubtitle')}
+          {texts.gateMessage || t('auth.gateSubtitle')}
         </div>
       )}
       {error && <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</div>}
@@ -138,7 +154,9 @@ export function Register() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { register } = useStore()
+  const { register, siteData } = useStore()
+  const texts = siteData?.texts || {}
+  const lp = siteData?.loginPage || {}
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', agree: true })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -164,15 +182,16 @@ export function Register() {
 
   const side = {
     ...sideImages.register,
+    image: lp.sideImage || sideImages.register.image,
     quote: t('auth.welcomeBody'),
     author: t('brand')
   }
 
   return (
     <AuthShell
-      title={t('auth.welcomeTitle')}
-      subtitle={t('auth.welcomeBody')}
-      cta={t('auth.welcomeRegisterCta')}
+      title={texts.loginTitle || t('auth.welcomeTitle')}
+      subtitle={texts.loginSubtitle || t('auth.welcomeBody')}
+      cta={texts.registerCta || t('auth.welcomeRegisterCta')}
       side={side}
     >
       {error && <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</div>}

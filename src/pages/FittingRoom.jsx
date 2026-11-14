@@ -61,9 +61,26 @@ async function extractPalette(src) {
   })
 }
 
+const KIDS_SIZES = [
+  { label: '2-3Y', maxH: 98 },
+  { label: '4-5Y', maxH: 110 },
+  { label: '6-7Y', maxH: 122 },
+  { label: '8-9Y', maxH: 134 },
+  { label: '10-11Y', maxH: 146 },
+  { label: '12-13Y', maxH: 158 },
+  { label: '14-15Y', maxH: 176 }
+]
+
 // Estimate a clothing size from body measurements
 function recommendSize(m) {
   const chest = Number(m.chest)
+  if (m.segment === 'kids') {
+    // Height is the main kids sizing driver; estimate it from chest when missing
+    const h = Number(m.height) || (chest ? 92 + (chest - 50) * 2.4 : 0)
+    if (!h) return null
+    const row = KIDS_SIZES.find((r) => h <= r.maxH)
+    return (row || KIDS_SIZES[KIDS_SIZES.length - 1]).label
+  }
   if (!chest) return null
   if (m.segment === 'women') {
     const eu = 34 + Math.round(Math.max(0, chest - 82) / 4) * 2
@@ -113,7 +130,7 @@ function matchScore(p, profile, recSize, w = DEFAULT_WEIGHTS) {
 
   score += Math.min(w.rating, p.rating || 0)
 
-  const text = `${p.name} ${p.description || ''}`.toLowerCase()
+  const text = `${p.name} ${p.description || ''} ${(p.tags || []).join(' ')}`.toLowerCase()
   if (profile.fit === 'slim' && /slim|fitted|tailored|cinched/.test(text)) score += w.fit
   if (profile.fit === 'oversized' && /oversized|relaxed|loose|wide/.test(text)) score += w.fit
 
@@ -125,10 +142,10 @@ function Chip({ active, onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+      className={`rounded-xl px-4 py-2.5 text-xs font-bold border-2 transition-all ${
         active
-          ? 'bg-midnight-900 text-white dark:bg-white dark:text-midnight-900'
-          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-midnight-800 dark:text-slate-300'
+          ? 'bg-midnight-900 text-white border-midnight-900 shadow-md dark:bg-white dark:text-midnight-900 dark:border-white'
+          : 'bg-white text-slate-500 border-midnight-900/15 hover:border-midnight-900/45 hover:text-midnight-900 dark:bg-midnight-800 dark:text-slate-300 dark:border-white/20 dark:hover:border-white/45'
       }`}
     >
       {children}
@@ -138,17 +155,26 @@ function Chip({ active, onClick, children }) {
 
 function StepCard({ n, icon, title, sub, children }) {
   return (
-    <div className="rounded-3xl border border-slate-100 bg-white p-5 md:p-7 shadow-soft dark:bg-midnight-900 dark:border-white/10">
-      <div className="flex items-center gap-3 mb-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-600 text-white font-display font-bold">{n}</span>
+    <motion.div
+      id={`fr-step-${n}`}
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.45 }}
+      className="scroll-mt-28 rounded-3xl border border-slate-200/80 bg-white p-5 md:p-7 shadow-soft transition-shadow hover:shadow-xl dark:bg-midnight-900 dark:border-white/10"
+    >
+      <div className="flex items-center gap-3.5 mb-6 pb-5 border-b border-slate-100 dark:border-white/10">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white font-display text-lg font-bold shadow-lg shadow-brand-600/25">
+          {n}
+        </span>
         <div>
-          <h3 className="font-bold text-midnight-900 dark:text-white">{title}</h3>
+          <h3 className="font-display font-bold text-midnight-900 dark:text-white">{title}</h3>
           {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
         </div>
         <Icon name={icon} size={20} className="ms-auto text-brand-500" />
       </div>
       {children}
-    </div>
+    </motion.div>
   )
 }
 
@@ -204,8 +230,27 @@ export default function FittingRoom() {
   const prefCatNames = (profile.categories || []).map((id) => categories.find((c) => c.id === id))
     .filter(Boolean).map((c) => t(c.nameKey, { defaultValue: c.name || c.id }))
 
-  const inputCls = 'w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-midnight-900 outline-none focus:border-brand-500 dark:bg-midnight-800 dark:border-white/10 dark:text-white'
-  const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5'
+  const inputCls = 'w-full rounded-xl border-2 border-midnight-900/25 bg-white px-3.5 py-3 text-sm font-semibold text-midnight-900 outline-none transition-colors hover:border-midnight-900/45 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10 dark:bg-midnight-800 dark:border-white/25 dark:text-white dark:hover:border-white/45 dark:focus:border-brand-500'
+  const labelCls = 'block text-xs font-bold text-midnight-900/70 dark:text-slate-300 mb-1.5'
+  const units = i18n.language.startsWith('ar') ? { cm: 'سم', kg: 'كجم' } : { cm: 'cm', kg: 'kg' }
+  const MEASURE_UNITS = { height: units.cm, weight: units.kg, chest: units.cm, waist: units.cm, hips: units.cm, shoe: '' }
+
+  const steps = [
+    cfg.showPhoto !== false && { n: 1, label: t('fitting.step1') },
+    cfg.showMeasurements !== false && { n: 2, label: t('fitting.step2') },
+    cfg.showPreferences !== false && { n: 3, label: t('fitting.step3') }
+  ].filter(Boolean)
+
+  const completeness = Math.round(([
+    Boolean(profile.photo),
+    Boolean(profile.segment),
+    ['height', 'weight', 'chest', 'waist', 'hips', 'shoe'].some((k) => Number(profile[k]) > 0),
+    Boolean(profile.fit),
+    (profile.categories || []).length > 0,
+    (profile.colors || []).length > 0,
+    (profile.sizes || []).length > 0,
+    Number(profile.budget) > 0
+  ].filter(Boolean).length / 8) * 100)
 
   if (cfg.enabled === false) {
     return (
@@ -252,6 +297,22 @@ export default function FittingRoom() {
       </section>
 
       <div className="max-w-6xl mx-auto px-4 -mt-8 relative z-10 space-y-6">
+        {/* Steps nav */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {steps.map((s, i) => (
+            <React.Fragment key={s.n}>
+              {i > 0 && <Icon name="arrowRight" size={13} className="text-slate-300 rtl:rotate-180" />}
+              <a
+                href={`#fr-step-${s.n}`}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 backdrop-blur px-4 py-2 text-xs font-bold text-slate-600 shadow-sm transition-all hover:border-brand-400 hover:text-brand-600 dark:bg-midnight-900/90 dark:border-white/15 dark:text-slate-300"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[10px] font-black text-white">{s.n}</span>
+                {s.label}
+              </a>
+            </React.Fragment>
+          ))}
+        </div>
+
         <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             {/* Step 1 — photo */}
@@ -287,7 +348,7 @@ export default function FittingRoom() {
               <div className="mb-4">
                 <span className={labelCls}>{t('fitting.segment')}</span>
                 <div className="flex gap-2">
-                  {['women', 'men'].map((s) => (
+                  {['women', 'men', 'kids'].map((s) => (
                     <Chip key={s} active={profile.segment === s} onClick={() => set({ segment: profile.segment === s ? null : s })}>
                       {t(`fitting.segment_${s}`)}
                     </Chip>
@@ -305,11 +366,18 @@ export default function FittingRoom() {
                 ].map(([k, key]) => (
                   <label key={k}>
                     <span className={labelCls}>{t(key)}</span>
-                    <input
-                      type="number" dir="ltr" className={inputCls}
-                      value={profile[k] || ''}
-                      onChange={(e) => set({ [k]: e.target.value })}
-                    />
+                    <div className="relative">
+                      <input
+                        type="number" dir="ltr" className={`${inputCls} ${MEASURE_UNITS[k] ? 'pe-14' : ''}`}
+                        value={profile[k] || ''}
+                        onChange={(e) => set({ [k]: e.target.value })}
+                      />
+                      {MEASURE_UNITS[k] && (
+                        <span className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-slate-500 dark:bg-midnight-700 dark:text-slate-300">
+                          {MEASURE_UNITS[k]}
+                        </span>
+                      )}
+                    </div>
                   </label>
                 ))}
               </div>
@@ -317,7 +385,7 @@ export default function FittingRoom() {
                 <div className="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-100 dark:border-brand-900/40 px-4 py-3">
                   <Icon name="sparkle" size={18} className="text-brand-600 shrink-0" />
                   <p className="text-sm text-brand-800 dark:text-brand-200">
-                    {t('fitting.recSize')} <span className="font-bold" dir="ltr">EU {recSize}</span>
+                    {t('fitting.recSize')} <span className="font-bold" dir="ltr">{profile.segment === 'kids' ? recSize : `EU ${recSize}`}</span>
                   </p>
                 </div>
               )}
@@ -363,7 +431,7 @@ export default function FittingRoom() {
                 <div>
                   <span className={labelCls}>{t('fitting.prefSizes')}</span>
                   <div className="flex flex-wrap gap-2">
-                    {EU_SIZES.map((s) => (
+                    {(profile.segment === 'kids' ? KIDS_SIZES.map((r) => r.label) : EU_SIZES).map((s) => (
                       <Chip key={s} active={(profile.sizes || []).includes(s)} onClick={() => toggleArr('sizes', s)}>{s}</Chip>
                     ))}
                   </div>
@@ -391,7 +459,25 @@ export default function FittingRoom() {
                 </span>
                 <div>
                   <h3 className="font-bold text-midnight-900 dark:text-white">{t('fitting.aiPanel')}</h3>
-                  <p className="text-[11px] text-emerald-500 font-semibold">{t('fitting.aiReady')}</p>
+                  <p className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1.5">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    {t('fitting.aiReady')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Profile completeness */}
+              <div className="mb-4">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('fitting.profileProgress')}</span>
+                  <span className="text-[11px] font-black text-brand-600" dir="ltr">{completeness}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-100 dark:bg-midnight-800 overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full bg-gradient-to-r from-brand-500 to-amber-500"
+                    animate={{ width: `${completeness}%` }}
+                    transition={{ type: 'spring', stiffness: 120, damping: 20 }}
+                  />
                 </div>
               </div>
 

@@ -107,6 +107,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-word;
@@ -115,6 +116,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .line-clamp-3 {
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -278,4 +280,57 @@ input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* Gray/silver text → site ink (black) across the storefront */
+html:not(.dark):not([data-theme='dark']) .text-slate-200,
+html:not(.dark):not([data-theme='dark']) .text-slate-300,
+html:not(.dark):not([data-theme='dark']) .text-slate-400,
+html:not(.dark):not([data-theme='dark']) .text-slate-500,
+html:not(.dark):not([data-theme='dark']) .text-slate-600,
+html:not(.dark):not([data-theme='dark']) .text-slate-700,
+html:not(.dark):not([data-theme='dark']) .hover\:text-slate-600:hover {
+  color: #0f2137 !important;
+}
+
+/* Keep muted tones readable inside truly dark surfaces (footer, topbar, dark
+   buttons, image overlays). [class~=] matches whole class tokens only, so
+   dark:bg-* and other variant-prefixed classes are NOT treated as dark. */
+html:not(.dark):not([data-theme='dark']) :is(
+  .bg-midnight-700, .bg-midnight-800, [class~='bg-midnight-800/60'],
+  .bg-midnight-900, [class~='bg-midnight-900/20'], [class~='bg-midnight-900/40'],
+  [class~='bg-midnight-900/50'], [class~='bg-midnight-900/60'], [class~='bg-midnight-900/75'],
+  [class~='bg-midnight-900/80'], [class~='bg-midnight-900/85'], [class~='bg-midnight-900/90'],
+  .bg-midnight-950, [class~='bg-midnight-950/50'], [class~='bg-midnight-950/60'],
+  [class~='bg-midnight-950/70'], [class~='bg-midnight-950/90'], [class~='bg-midnight-950/95'],
+  .bg-slate-700, [class~='bg-slate-700/85'], .bg-slate-800, .bg-slate-900,
+  .bg-black, [class~='bg-black/50'],
+  .from-black, [class~='from-black/50'], [class~='from-black/70'], [class~='from-black/75'],
+  [class~='from-midnight-900/80'], [class~='from-midnight-900/85'], [class~='from-midnight-900/90'],
+  .from-midnight-950, [class~='from-midnight-950/75'],
+  .via-black, [class~='via-black/15'], [class~='via-black/20'], [class~='via-black/35'],
+  .via-midnight-900, [class~='via-midnight-900/50'], [class~='via-midnight-950/82'], [class~='via-midnight-950/85'],
+  .to-black, .to-midnight-900, .to-midnight-950, [class~='to-midnight-950/15'], [class~='to-midnight-950/25']
+) :is(.text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700) {
+  color: #cbd5e1 !important;
+}
+
+/* Dark mode: muted text becomes bright (the dark-theme equivalent of black) */
+html.dark .text-slate-300,
+html.dark .text-slate-400,
+html.dark .text-slate-500,
+html.dark .text-slate-600,
+html.dark .text-slate-700,
+html[data-theme='dark'] .text-slate-300,
+html[data-theme='dark'] .text-slate-400,
+html[data-theme='dark'] .text-slate-500,
+html[data-theme='dark'] .text-slate-600,
+html[data-theme='dark'] .text-slate-700,
+html.dark .dark\:text-slate-200,
+html.dark .dark\:text-slate-300,
+html.dark .dark\:text-slate-400,
+html[data-theme='dark'] .dark\:text-slate-200,
+html[data-theme='dark'] .dark\:text-slate-300,
+html[data-theme='dark'] .dark\:text-slate-400 {
+  color: #e2e8f0 !important;
 }

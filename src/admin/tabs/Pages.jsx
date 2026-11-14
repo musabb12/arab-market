@@ -6,6 +6,7 @@ import { SectionTitle, Card, Field, TextInput, Textarea, Button, Badge, Select }
 import Icon from '../../components/Icons.jsx'
 import ImageUploader from '../../components/ImageUploader.jsx'
 import { INFO_PAGES, HEADER_FONTS, TEXT_SIZES } from '../../data/siteDefaults.js'
+import { contentMap } from '../../pages/InfoPage.jsx'
 
 const PAGE_LIST = [...INFO_PAGES, 'about']
 const PAGE_ICONS = { privacy: 'shield', terms: 'document', returns: 'refresh', shipping: 'truck', cookies: 'sparkle', about: 'store' }
@@ -15,16 +16,62 @@ export default function Pages() {
   const { siteData, updateSite, toast } = useStore()
   const pages = siteData.pages || {}
   const [active, setActive] = useState('privacy')
+  const [newSlug, setNewSlug] = useState('')
+  const [newTitle, setNewTitle] = useState('')
   const isAbout = active === 'about'
-  const pageLabel = (id) => (id === 'about' ? t('footer.about') : t(`info.${id}Title`))
+  const customSlugs = Object.keys(pages).filter((k) => !PAGE_LIST.includes(k))
+  const allPages = [...PAGE_LIST, ...customSlugs]
+  const isCustom = customSlugs.includes(active)
+  const pageLabel = (id) => (id === 'about' ? t('footer.about') : PAGE_LIST.includes(id) ? t(`info.${id}Title`) : pages[id]?.title || id)
   const pageHref = (id) => (id === 'about' ? '/about' : `/info/${id}`)
 
+  const createPage = () => {
+    const slug = newSlug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+    if (!slug || PAGE_LIST.includes(slug) || pages[slug]) return
+    updateSite((prev) => ({
+      ...prev,
+      pages: {
+        ...prev.pages,
+        [slug]: { title: newTitle.trim() || slug, intro: '', icon: 'document', sections: [{ title: '', text: '' }] }
+      }
+    }))
+    setActive(slug)
+    setNewSlug('')
+    setNewTitle('')
+    toast(t('admin.pages.created'))
+  }
+
   const current = pages[active] || null
+
+  const defaultsFor = (id) => {
+    if (id === 'about') {
+      return {
+        title: t('about.title'), intro: t('about.subtitle'), storyTitle: t('about.storyTitle'),
+        story1: t('about.story1'), story2: t('about.story2'), story3: t('about.story3'),
+        missionText: t('about.missionText')
+      }
+    }
+    const cfg = contentMap[id]
+    if (!cfg) return null
+    return {
+      title: t(`info.${cfg.key}`),
+      intro: t(`info.${cfg.introKey}`),
+      sections: Array.from({ length: cfg.count }, (_, i) => {
+        const n = i + 1
+        return {
+          title: cfg.prefix ? t(`info.${cfg.prefix}${n}Title`) : t(`info.section${n}Title`),
+          text: cfg.prefix ? t(`info.${cfg.prefix}${n}Text`) : t(`info.section${n}Text`)
+        }
+      })
+    }
+  }
+
+  const effective = current || defaultsFor(active) || { title: '', intro: '', sections: [] }
 
   const setPage = (patch) =>
     updateSite((prev) => ({ ...prev, pages: { ...prev.pages, [active]: { ...(prev.pages?.[active] || {}), ...patch } } }))
 
-  const sections = current?.sections || []
+  const sections = effective.sections || []
   const setSection = (i, patch) => setPage({ sections: sections.map((s, si) => (si === i ? { ...s, ...patch } : s)) })
   const addSection = () => setPage({ sections: [...sections, { title: '', text: '' }] })
   const removeSection = (i) => setPage({ sections: sections.filter((_, si) => si !== i) })
@@ -42,21 +89,18 @@ export default function Pages() {
       delete next[active]
       return { ...prev, pages: next }
     })
+    if (isCustom) setActive('privacy')
     toast(t('admin.pages.resetDone'), 'info')
-  }
-
-  const startEditing = () => {
-    if (current) return
-    setPage({ title: '', intro: '', sections: [{ title: '', text: '' }] })
   }
 
   return (
     <div>
       <SectionTitle title={t('admin.pages.title')} subtitle={t('admin.pages.subtitle')} />
 
-      <div className="grid md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
-        {PAGE_LIST.map((id) => {
+      <div className="grid md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
+        {allPages.map((id) => {
           const customized = Boolean(pages[id])
+          const isCustomPage = !PAGE_LIST.includes(id)
           return (
             <button
               key={id}
@@ -66,12 +110,12 @@ export default function Pages() {
               }`}
             >
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${active === id ? 'bg-brand-600 text-white' : 'bg-midnight-50 text-midnight-700'}`}>
-                <Icon name={PAGE_ICONS[id]} size={17} />
+                <Icon name={pages[id]?.icon || PAGE_ICONS[id] || 'document'} size={17} />
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-bold text-midnight-900 truncate">{pageLabel(id)}</p>
-                <Badge tone={customized ? 'green' : 'gray'} className="mt-1">
-                  {customized ? t('admin.pages.customized') : t('admin.pages.default')}
+                <Badge tone={isCustomPage ? 'purple' : customized ? 'green' : 'gray'} className="mt-1">
+                  {isCustomPage ? t('admin.pages.customPage') : customized ? t('admin.pages.customized') : t('admin.pages.default')}
                 </Badge>
               </div>
             </button>
@@ -79,23 +123,36 @@ export default function Pages() {
         })}
       </div>
 
-      {current ? (
-        <Card
+      <Card className="mb-6" title={t('admin.pages.newPage')} subtitle={t('admin.pages.newPageHint')}>
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label={t('admin.pages.slug')} className="w-40">
+            <TextInput dir="ltr" value={newSlug} onChange={(e) => setNewSlug(e.target.value)} placeholder="size-policy" />
+          </Field>
+          <Field label={t('admin.pages.pageTitle')} className="flex-1 min-w-40">
+            <TextInput value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder={t('admin.pages.newPagePlaceholder')} />
+          </Field>
+          <Button onClick={createPage} disabled={!newSlug.trim()}><Icon name="plus" size={14} /> {t('admin.pages.create')}</Button>
+        </div>
+      </Card>
+
+      <Card
           title={pageLabel(active)}
-          subtitle={t('admin.pages.editingCustom')}
+          subtitle={isCustom ? t('admin.pages.editingCustomPage') : current ? t('admin.pages.editingCustom') : t('admin.pages.usingDefault')}
           actions={
             <div className="flex items-center gap-2">
               <Link to={pageHref(active)} target="_blank" className="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">
                 <Icon name="eye" size={14} /> {t('admin.pages.view')}
               </Link>
-              <Button variant="outline" size="sm" onClick={resetPage}>{t('admin.pages.reset')}</Button>
+              {current && (
+                <Button variant={isCustom ? 'danger' : 'outline'} size="sm" onClick={resetPage}>{isCustom ? t('admin.common.delete') : t('admin.pages.reset')}</Button>
+              )}
             </div>
           }
         >
           <div className="space-y-5">
             <div className={`grid ${isAbout ? '' : 'md:grid-cols-2'} gap-4`}>
               <Field label={t('admin.pages.pageTitle')} hint={t('admin.pages.emptyFallback')}>
-                <TextInput value={current.title || ''} onChange={(e) => setPage({ title: e.target.value })} />
+                <TextInput value={effective.title || ''} onChange={(e) => setPage({ title: e.target.value })} />
               </Field>
               {!isAbout && (
               <Field label={t('admin.pages.pageIcon')}>
@@ -105,7 +162,7 @@ export default function Pages() {
                       key={ic}
                       onClick={() => setPage({ icon: ic })}
                       className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
-                        (current.icon || PAGE_ICONS[active]) === ic ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-500 hover:border-slate-300'
+                        (effective.icon || PAGE_ICONS[active] || 'document') === ic ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-500 hover:border-slate-300'
                       }`}
                     >
                       <Icon name={ic} size={16} />
@@ -116,28 +173,28 @@ export default function Pages() {
               )}
             </div>
             <Field label={t('admin.pages.pageIntro')} hint={t('admin.pages.emptyFallback')}>
-              <Textarea rows={3} value={current.intro || ''} onChange={(e) => setPage({ intro: e.target.value })} />
+              <Textarea rows={3} value={effective.intro || ''} onChange={(e) => setPage({ intro: e.target.value })} />
             </Field>
 
             <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-4">
               <p className="text-sm font-bold text-midnight-900">{t('admin.pages.typography')}</p>
               <div className="grid md:grid-cols-4 gap-4">
                 <Field label={t('admin.pages.font')}>
-                  <Select value={current.font || 'default'} onChange={(e) => setPage({ font: e.target.value })}>
+                  <Select value={effective.font || 'default'} onChange={(e) => setPage({ font: e.target.value })}>
                     {HEADER_FONTS.map((f) => (
                       <option key={f.id} value={f.id}>{f.label}</option>
                     ))}
                   </Select>
                 </Field>
                 <Field label={t('admin.pages.titleSize')}>
-                  <Select value={current.titleSize || 'default'} onChange={(e) => setPage({ titleSize: e.target.value })}>
+                  <Select value={effective.titleSize || 'default'} onChange={(e) => setPage({ titleSize: e.target.value })}>
                     {TEXT_SIZES.map((s) => (
                       <option key={s.id} value={s.id}>{t(`admin.pages.sizes.${s.id}`)}</option>
                     ))}
                   </Select>
                 </Field>
                 <Field label={t('admin.pages.bodySize')}>
-                  <Select value={current.bodySize || 'default'} onChange={(e) => setPage({ bodySize: e.target.value })}>
+                  <Select value={effective.bodySize || 'default'} onChange={(e) => setPage({ bodySize: e.target.value })}>
                     {TEXT_SIZES.map((s) => (
                       <option key={s.id} value={s.id}>{t(`admin.pages.sizes.${s.id}`)}</option>
                     ))}
@@ -147,12 +204,12 @@ export default function Pages() {
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
-                      value={current.textColor || '#334155'}
+                      value={effective.textColor || '#334155'}
                       onChange={(e) => setPage({ textColor: e.target.value })}
                       className="h-9 w-12 rounded-lg border border-slate-200 cursor-pointer shrink-0"
                     />
-                    <TextInput dir="ltr" value={current.textColor || ''} onChange={(e) => setPage({ textColor: e.target.value })} placeholder="#334155" />
-                    {current.textColor ? (
+                    <TextInput dir="ltr" value={effective.textColor || ''} onChange={(e) => setPage({ textColor: e.target.value })} placeholder="#334155" />
+                    {effective.textColor ? (
                       <button onClick={() => setPage({ textColor: '' })} className="p-2 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 shrink-0">
                         <Icon name="close" size={14} />
                       </button>
@@ -166,19 +223,19 @@ export default function Pages() {
             <div className="rounded-2xl border border-slate-100 p-4 space-y-4">
               <p className="text-sm font-bold text-midnight-900">{t('admin.pages.aboutContent')}</p>
               <Field label={t('admin.pages.storyTitle')} hint={t('admin.pages.emptyFallback')}>
-                <TextInput value={current.storyTitle || ''} onChange={(e) => setPage({ storyTitle: e.target.value })} />
+                <TextInput value={effective.storyTitle || ''} onChange={(e) => setPage({ storyTitle: e.target.value })} />
               </Field>
               {['story1', 'story2', 'story3'].map((k, i) => (
                 <Field key={k} label={`${t('admin.pages.storyText')} ${i + 1}`} hint={t('admin.pages.emptyFallback')}>
-                  <Textarea rows={2} value={current[k] || ''} onChange={(e) => setPage({ [k]: e.target.value })} />
+                  <Textarea rows={2} value={effective[k] || ''} onChange={(e) => setPage({ [k]: e.target.value })} />
                 </Field>
               ))}
               <Field label={t('admin.pages.missionText')} hint={t('admin.pages.emptyFallback')}>
-                <Textarea rows={2} value={current.missionText || ''} onChange={(e) => setPage({ missionText: e.target.value })} />
+                <Textarea rows={2} value={effective.missionText || ''} onChange={(e) => setPage({ missionText: e.target.value })} />
               </Field>
               <ImageUploader
                 label={t('admin.pages.storyImage')}
-                value={current.storyImage || ''}
+                value={effective.storyImage || ''}
                 onChange={(url) => setPage({ storyImage: url })}
               />
             </div>
@@ -223,22 +280,6 @@ export default function Pages() {
             )}
           </div>
         </Card>
-      ) : (
-        <Card title={pageLabel(active)} subtitle={t('admin.pages.usingDefault')}>
-          <div className="flex flex-col items-center py-8 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-300 mb-4">
-              <Icon name={PAGE_ICONS[active]} size={26} />
-            </span>
-            <p className="text-sm text-slate-500 max-w-md mb-5">{t('admin.pages.defaultHint')}</p>
-            <div className="flex items-center gap-3">
-              <Link to={pageHref(active)} target="_blank" className="text-sm font-semibold text-brand-600 hover:underline flex items-center gap-1.5">
-                <Icon name="eye" size={15} /> {t('admin.pages.view')}
-              </Link>
-              <Button onClick={startEditing}><Icon name="edit" size={15} /> {t('admin.pages.customize')}</Button>
-            </div>
-          </div>
-        </Card>
-      )}
 
       <div className="mt-6 flex justify-end">
         <Button size="lg" onClick={() => toast(t('admin.common.saved'))}>{t('admin.common.save')}</Button>

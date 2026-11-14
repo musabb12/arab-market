@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n, { LANGUAGE_META, CURRENCIES } from '../i18n/index.js'
-import { defaultSiteData, CATALOG_VERSION } from '../data/siteDefaults.js'
+import { defaultSiteData, CATALOG_VERSION, headerFontFamily, textSizeValue } from '../data/siteDefaults.js'
 import { updateCatalog } from '../utils/catalog.js'
 import { api, setToken, getStoredToken, isApiUnavailable } from '../api/client.js'
 
@@ -175,11 +175,46 @@ function byDefaultOrder(items, defaults) {
   return [...items].sort((a, b) => (rank.get(a.id) ?? 1e6) - (rank.get(b.id) ?? 1e6))
 }
 
+// Add newly introduced default categories to stored data once. Ids are marked in
+// migrations.categories so an admin delete later is respected and never re-added.
+function migrateCategories(merged) {
+  const cats = Array.isArray(merged.categories) ? merged.categories : []
+  const seen = merged.migrations?.categories || {}
+  const ids = new Set(cats.map((c) => c?.id))
+  const additions = (defaultSiteData.categories || []).filter((d) => d?.id && !ids.has(d.id) && !seen[d.id])
+  if (!additions.length) return merged
+  const marks = { ...seen }
+  additions.forEach((d) => { marks[d.id] = true })
+  return {
+    ...merged,
+    categories: byDefaultOrder([...cats, ...additions.map((d) => ({ ...d }))], defaultSiteData.categories),
+    migrations: { ...(merged.migrations || {}), categories: marks }
+  }
+}
+
+// Seed kids catalog content (products & brands) once. Marked in migrations so
+// items the admin deletes afterwards are never re-added.
+function migrateKidsContent(merged) {
+  if (merged.migrations?.kidsContent) return merged
+  const products = Array.isArray(merged.products) ? merged.products : []
+  const brands = Array.isArray(merged.brands) ? merged.brands : []
+  const productIds = new Set(products.map((p) => p?.id))
+  const brandIds = new Set(brands.map((b) => b?.id))
+  const newProducts = (defaultSiteData.products || []).filter((d) => d?.category === 'kids' && !productIds.has(d.id))
+  const newBrands = (defaultSiteData.brands || []).filter((d) => d?.category === 'kids' && !brandIds.has(d.id))
+  return {
+    ...merged,
+    products: [...products, ...newProducts],
+    brands: [...brands, ...newBrands],
+    migrations: { ...(merged.migrations || {}), kidsContent: true }
+  }
+}
+
 function loadSiteData() {
   const stored = resetStaleCatalog(loadJSON(STORAGE_KEYS.siteData, null))
   const merged = deepMerge(defaultSiteData, stored)
   if (!Array.isArray(merged.products) || merged.products.length === 0) merged.products = defaultSiteData.products
-  return migrateHeroImages(merged)
+  return migrateKidsContent(migrateCategories(migrateHeroImages(merged)))
 }
 
 function loadTheme() {
@@ -312,6 +347,31 @@ export function StoreProvider({ children }) {
       if (ar) i18n.addResource('ar', 'translation', `categories.${c.id}`, ar)
     }
   }, [siteData.categories])
+
+  // Global typography: apply admin-selected fonts/sizes/colors site-wide
+  useEffect(() => {
+    const ty = siteData.typography || {}
+    let el = document.getElementById('app-typography')
+    if (!el) {
+      el = document.createElement('style')
+      el.id = 'app-typography'
+      document.head.appendChild(el)
+    }
+    const bodyDecls = [
+      headerFontFamily(ty.bodyFont) ? `font-family:${headerFontFamily(ty.bodyFont)}` : '',
+      textSizeValue(ty.bodySize) ? `font-size:${textSizeValue(ty.bodySize)}` : '',
+      ty.bodyColor ? `color:${ty.bodyColor}` : ''
+    ].filter(Boolean).join(';')
+    const headDecls = [
+      headerFontFamily(ty.headingFont) ? `font-family:${headerFontFamily(ty.headingFont)}` : '',
+      textSizeValue(ty.headingSize) ? `font-size:${textSizeValue(ty.headingSize)}` : '',
+      ty.headingColor ? `color:${ty.headingColor}` : ''
+    ].filter(Boolean).join(';')
+    el.textContent = [
+      bodyDecls ? `body{${bodyDecls}}` : '',
+      headDecls ? `h1,h2,h3,.font-display{${headDecls}}` : ''
+    ].filter(Boolean).join('\n')
+  }, [siteData.typography])
 
   const toast = useCallback((message, type = 'success') => {
     const id = ++toastSeq
@@ -661,6 +721,9 @@ export function StoreProvider({ children }) {
         username: account.username,
         name: account.name,
         role: account.role,
+        id: account.id,
+        permissions: account.permissions,
+        country: account.country,
         loginAt: new Date().toISOString(),
         local: true
       })

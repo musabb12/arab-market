@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { motion } from 'framer-motion'
 import { getBrand, getCategory, discountPercent, sellerLabel } from '../utils/helpers.js'
-import { enrichProductDetails } from '../utils/productDetails.js'
+import { enrichProductDetails, localizePresetText } from '../utils/productDetails.js'
+import { normalizeVideos } from '../utils/video.js'
 import { Breadcrumb, ProductGrid } from '../components/Layout.jsx'
+import ProductGallery from '../components/ProductGallery.jsx'
 import { useStore } from '../context/StoreContext.jsx'
 import Icon from '../components/Icons.jsx'
 import StarRating from '../components/StarRating.jsx'
@@ -17,14 +18,63 @@ const MEASURE_LABELS = {
   chest: 'products.measureChest',
   sleeve: 'products.measureSleeve',
   shoulder: 'products.measureShoulder',
+  back: 'products.measureBack',
+  height: 'products.measureHeight',
   heel: 'products.measureHeel',
+  insole: 'products.measureInsole',
   width: 'products.measureWidth',
   depth: 'products.measureDepth',
   strap: 'products.measureStrap',
+  caseSize: 'products.measureCaseSize',
   thickness: 'products.measureThickness',
   volume: 'products.measureVolume',
+  concentration: 'products.measureConcentration',
   dimensions: 'products.measureDimensions',
-  netWeight: 'products.measureWeight'
+  netWeight: 'products.measureWeight',
+  weight: 'products.measureWeight',
+  servings: 'products.measureServings',
+  frame: 'products.measureFrame',
+  shaftHeight: 'products.measureShaftHeight',
+  handleDrop: 'products.measureHandleDrop',
+  lugWidth: 'products.measureLugWidth'
+}
+
+function DescInline({ text }) {
+  return String(text).split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
+    p.startsWith('**') && p.endsWith('**')
+      ? <strong key={i} className="font-bold text-midnight-900 dark:text-white">{p.slice(2, -2)}</strong>
+      : <React.Fragment key={i}>{p}</React.Fragment>
+  )
+}
+
+function RichDescription({ text }) {
+  return (
+    <div className="max-w-3xl space-y-3">
+      {String(text || '').split('\n').map((line, i) => {
+        const l = line.trim()
+        if (!l) return <div key={i} className="h-1" />
+        if (l === '—' || l === '---') return <hr key={i} className="border-slate-100 dark:border-white/10" />
+        if (l.startsWith('###')) {
+          return (
+            <h4 key={i} className="font-display font-bold text-midnight-900 dark:text-white pt-2" dir="auto">
+              <DescInline text={l.replace(/^#+\s*/, '')} />
+            </h4>
+          )
+        }
+        if (/^[-•]\s+/.test(l)) {
+          return (
+            <div key={i} className="flex items-start gap-2.5" dir="auto">
+              <span className="mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                <Icon name="check" size={10} />
+              </span>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed"><DescInline text={l.replace(/^[-•]\s+/, '')} /></p>
+            </div>
+          )
+        }
+        return <p key={i} className="text-slate-600 dark:text-slate-300 leading-relaxed" dir="auto"><DescInline text={l} /></p>
+      })}
+    </div>
+  )
 }
 
 export default function ProductDetail() {
@@ -62,6 +112,13 @@ export default function ProductDetail() {
 
   const selectedColor = product?.colorVariants?.find((c) => c.id === colorId) || product?.colorVariants?.[0]
   const images = selectedColor?.images?.length ? selectedColor.images : product?.images || [product?.image]
+  const media = useMemo(
+    () => [
+      ...(images || []).filter(Boolean).map((src) => ({ type: 'image', src })),
+      ...normalizeVideos(product?.videos).map((v) => ({ type: 'video', ...v }))
+    ],
+    [images, product?.videos]
+  )
 
   useEffect(() => {
     setMainImage(0)
@@ -85,6 +142,7 @@ export default function ProductDetail() {
   const similar = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4)
   const lowStock = product.stock <= (settings.lowStockThreshold || 50)
   const measureEntries = Object.entries(product.measurements || {})
+  const attrEntries = Object.entries(product.attributes || {}).filter(([, v]) => v)
 
   const add = () => addToCart({ ...product, selectedSize: size, selectedColor: selectedColor?.name }, qty)
 
@@ -100,33 +158,24 @@ export default function ProductDetail() {
 
       <div className="max-w-7xl mx-auto px-4 pb-12">
         <div className="grid lg:grid-cols-2 gap-10">
-          {/* Gallery — updates with selected color */}
-          <div className="flex gap-4">
-            <div className="hidden sm:flex flex-col gap-3">
-              {images.map((img, i) => (
-                <button
-                  key={`${colorId}-${i}`}
-                  onClick={() => setMainImage(i)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition-colors ${i === mainImage ? 'border-brand-500' : 'border-transparent hover:border-slate-200'}`}
-                >
-                  <img src={img} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-            <motion.div key={`${colorId}-${mainImage}`} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} className="flex-1 relative rounded-3xl overflow-hidden bg-slate-100 aspect-square">
-              <img src={images[mainImage]} alt={product.name} className="w-full h-full object-cover" />
-              {product.badges?.includes('flashSale') && (
-                <span className="absolute top-4 left-4 bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-full">
-                  {t('common.discount', { percent: discount })}
-                </span>
-              )}
-              {selectedColor && (
-                <span className="absolute bottom-4 start-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-midnight-900 shadow">
-                  {selectedColor.name}
-                </span>
-              )}
-            </motion.div>
-          </div>
+          {/* Gallery — updates with selected color, videos appended after images */}
+          <ProductGallery
+            media={media}
+            index={mainImage}
+            onSelect={setMainImage}
+            alt={product.name}
+            resetKey={colorId || 'default'}
+            topBadge={product.badges?.includes('flashSale') && (
+              <span className="absolute top-4 left-4 bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+                {t('common.discount', { percent: discount })}
+              </span>
+            )}
+            bottomBadge={selectedColor && (
+              <span className="absolute bottom-4 start-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-midnight-900 shadow">
+                {selectedColor.name}
+              </span>
+            )}
+          />
 
           {/* Info */}
           <div>
@@ -153,7 +202,7 @@ export default function ProductDetail() {
               )}
             </div>
 
-            <p className="text-slate-500 leading-relaxed mb-5" dir="auto">{product.description}</p>
+            <p className="text-slate-500 leading-relaxed mb-5" dir="auto">{product.shortDesc || product.description}</p>
 
             {/* Stock */}
             <div className={`mb-5 rounded-2xl border px-4 py-3 flex items-center justify-between ${lowStock ? 'border-amber-200 bg-amber-50 dark:bg-amber-950/20' : 'border-emerald-200 bg-emerald-50 dark:bg-emerald-950/20'}`}>
@@ -203,7 +252,13 @@ export default function ProductDetail() {
             {/* Sizes */}
             {product.sizes?.length > 0 && (
               <div className="mb-6">
-                <p className="text-sm font-semibold text-midnight-900 dark:text-white mb-2">{t('products.availableSizes')}</p>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-semibold text-midnight-900 dark:text-white">{t('products.availableSizes')}</p>
+                  <Link to="/size-guide" className="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">
+                    <Icon name="tag" size={13} />
+                    {t('products.sizeGuide')}
+                  </Link>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {product.sizes.map((s) => {
                     const active = size === s
@@ -223,6 +278,15 @@ export default function ProductDetail() {
                     )
                   })}
                 </div>
+                {size && product.sizeDetails?.[size] && (
+                  <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-slate-50 dark:bg-midnight-900 border border-slate-100 dark:border-white/10 px-3.5 py-2.5">
+                    <Icon name="info" size={14} className="text-brand-600 shrink-0 mt-0.5" />
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <span className="font-bold text-midnight-900 dark:text-white">{size}: </span>
+                      {product.sizeDetails[size]}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -238,7 +302,28 @@ export default function ProductDetail() {
                       <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
                         {t(MEASURE_LABELS[key] || 'products.measureDimensions', { defaultValue: key })}
                       </dt>
-                      <dd className="text-sm font-semibold text-midnight-900 dark:text-white" dir="auto">{value}</dd>
+                      <dd className="text-sm font-semibold text-midnight-900 dark:text-white" dir="auto">{localizePresetText(value, t)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+
+            {/* Type attributes */}
+            {attrEntries.length > 0 && (
+              <div className="mb-6 rounded-2xl border border-slate-100 dark:border-white/10 overflow-hidden">
+                <div className="bg-slate-50 dark:bg-midnight-900 px-4 py-2.5 border-b border-slate-100 dark:border-white/10">
+                  <p className="text-sm font-semibold text-midnight-900 dark:text-white">{t('products.attributes')}</p>
+                </div>
+                <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-slate-100 dark:bg-white/10">
+                  {attrEntries.map(([key, value]) => (
+                    <div key={key} className="bg-white dark:bg-midnight-950 px-4 py-3">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                        {t(`productDetails.attr.${key}`, { defaultValue: key })}
+                      </dt>
+                      <dd className="text-sm font-semibold text-midnight-900 dark:text-white" dir="auto">
+                        {t(`productDetails.opt.${value}`, { defaultValue: value })}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -357,7 +442,26 @@ export default function ProductDetail() {
             ))}
           </div>
           <div className="p-7">
-            {tab === 'desc' && <p className="text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl" dir="auto">{product.description}</p>}
+            {tab === 'desc' && (
+              <div>
+                <RichDescription text={product.description} />
+                {(product.tags || []).length > 0 && (
+                  <div className="mt-7 flex flex-wrap items-center gap-2">
+                    <Icon name="tag" size={14} className="text-slate-400" />
+                    {product.tags.map((tag) => (
+                      <Link
+                        key={tag}
+                        to={`/search?q=${encodeURIComponent(tag)}`}
+                        className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 transition-colors hover:border-brand-400 hover:text-brand-600 dark:border-white/15 dark:bg-midnight-800 dark:text-slate-300"
+                        dir="auto"
+                      >
+                        #{tag}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             {tab === 'specs' && (
               <div className="grid sm:grid-cols-2 gap-3 max-w-2xl">
                 {(product.specs || []).map((s) => (
@@ -374,11 +478,14 @@ export default function ProductDetail() {
               <div className="max-w-2xl space-y-3">
                 {[
                   [t('products.fabric'), product.fabric],
+                  product.origin ? [t('products.madeIn'), t(`admin.countries.${product.origin}`, { defaultValue: product.origin })] : null,
+                  product.designedIn ? [t('products.designedIn'), t(`admin.countries.${product.designedIn}`, { defaultValue: product.designedIn })] : null,
+                  product.collection ? [t('products.collection'), product.collection] : null,
                   [t('products.availableSizes'), (product.sizes || []).join(' · ')],
                   [t('products.colors'), product.colorVariants.map((c) => c.name).join(' · ')],
                   [t('products.stockLeft', { count: product.stock }), String(product.stock)],
-                  ...measureEntries.map(([k, v]) => [t(MEASURE_LABELS[k] || 'products.measureDimensions', { defaultValue: k }), v])
-                ].map(([label, value]) => (
+                  ...measureEntries.map(([k, v]) => [t(MEASURE_LABELS[k] || 'products.measureDimensions', { defaultValue: k }), localizePresetText(v, t)])
+                ].filter(Boolean).map(([label, value]) => (
                   <div key={label} className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-white/10 pb-3">
                     <span className="text-sm text-slate-500">{label}</span>
                     <span className="text-sm font-semibold text-midnight-900 dark:text-white text-end" dir="auto">{value}</span>

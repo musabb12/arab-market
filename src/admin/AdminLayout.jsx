@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate, Navigate } from 'react-router-dom'
 import { useStore } from '../context/StoreContext.jsx'
 import Icon from '../components/Icons.jsx'
 import { useTranslation } from 'react-i18next'
 import { LANGUAGE_META } from '../i18n/index.js'
+import { PERMISSION_ROUTES, headerFontFamily } from '../data/siteDefaults.js'
 
 const GROUPS = [
   {
@@ -57,7 +58,8 @@ const GROUPS = [
       { to: '/admin/appearance', icon: 'settings', labelKey: 'admin.nav.appearance' },
       { to: '/admin/header', icon: 'menu', labelKey: 'admin.nav.header' },
       { to: '/admin/content', icon: 'document', labelKey: 'admin.nav.content' },
-      { to: '/admin/pages', icon: 'edit', labelKey: 'admin.nav.pages' }
+      { to: '/admin/pages', icon: 'edit', labelKey: 'admin.nav.pages' },
+      { to: '/admin/size-guide', icon: 'tag', labelKey: 'admin.nav.sizeGuide' }
     ]
   },
   {
@@ -86,11 +88,22 @@ const GROUPS = [
 ]
 
 export default function AdminLayout() {
-  const { adminSession, adminLogout, notifications, setLanguage } = useStore()
+  const { adminSession, adminLogout, notifications, setLanguage, siteData } = useStore()
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
+
+  // Admin panel typography — font family + base size + text colors across all admin pages
+  const at = siteData?.adminTypography || {}
+  const adminFont = headerFontFamily(at.font)
+  const rootSize = Number(at.size) > 0 ? Number(at.size) : 15
+  useEffect(() => {
+    const root = document.documentElement
+    const prev = root.style.fontSize
+    root.style.fontSize = `${rootSize}px`
+    return () => { root.style.fontSize = prev }
+  }, [rootSize])
 
   if (!adminSession) {
     return <Navigate to="/admin/login" replace />
@@ -99,6 +112,17 @@ export default function AdminLayout() {
   const unread = notifications.filter((n) => !n.read).length
   const roleKey = adminSession.role === 'superadmin' ? 'superadmin' : adminSession.role
   const roleLabel = t(`admin.roles.${roleKey}`, { defaultValue: adminSession.role })
+
+  // Permission-based sidebar filtering (superadmin or no-permissions-array sees everything)
+  const perms = adminSession.permissions
+  const allowed =
+    adminSession.role === 'superadmin' || !Array.isArray(perms)
+      ? null
+      : new Set(perms.flatMap((p) => PERMISSION_ROUTES[p] || []))
+  const visibleGroups = GROUPS.map((g) => ({
+    ...g,
+    items: allowed ? g.items.filter((it) => allowed.has(it.to)) : g.items
+  })).filter((g) => g.items.length > 0)
 
   const Sidebar = (
     <div className="flex h-full flex-col bg-midnight-900">
@@ -112,7 +136,7 @@ export default function AdminLayout() {
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
-        {GROUPS.map((g) => (
+        {visibleGroups.map((g) => (
           <div key={g.labelKey}>
             <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t(g.labelKey)}</p>
             <div className="space-y-0.5">
@@ -155,8 +179,15 @@ export default function AdminLayout() {
     </div>
   )
 
+  const adminCss = [
+    adminFont ? `.admin-shell, .admin-shell .font-display, .admin-shell input, .admin-shell select, .admin-shell textarea, .admin-shell button { font-family: ${adminFont}; }` : '',
+    at.color ? `.admin-content .text-midnight-900, .admin-content .text-midnight-800, .admin-content .text-slate-800, .admin-content .text-slate-700, .admin-content .text-slate-600, .admin-content .text-slate-500 { color: ${at.color}; }` : '',
+    at.headingColor ? `.admin-content h1, .admin-content h2, .admin-content h3, .admin-content h4, .admin-content .font-display { color: ${at.headingColor}; }` : ''
+  ].filter(Boolean).join('\n')
+
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="admin-shell min-h-screen bg-slate-50 flex">
+      {adminCss ? <style>{adminCss}</style> : null}
       <aside className="hidden lg:block w-64 shrink-0 fixed inset-y-0 start-0 z-40">
         {Sidebar}
       </aside>
@@ -168,7 +199,7 @@ export default function AdminLayout() {
         </div>
       )}
 
-      <div className="flex-1 lg:ms-64 flex flex-col min-h-screen">
+      <div className="admin-content flex-1 lg:ms-64 flex flex-col min-h-screen">
         <header className="sticky top-0 z-30 bg-white border-b border-slate-100">
           <div className="flex items-center gap-3 px-4 md:px-6 h-16">
             <button className="lg:hidden p-2 -ms-2 text-midnight-900" onClick={() => setOpen(true)} aria-label="Menu">

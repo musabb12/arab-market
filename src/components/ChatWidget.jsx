@@ -9,11 +9,18 @@ import { getWhatsAppUrl } from '../utils/social.js'
 const INTENTS = [
   { id: 'greeting', re: /(مرحبا|اهلا|أهلا|هلا|السلام|صباح|مساء|\bhi\b|hello|hey|salut|hola)/i, reply: 'chat.replyGreeting', link: null },
   { id: 'track', re: /(تتبع|طلبي|طلب|وين|توصيل طلبي|track|order status|where is my order)/i, reply: 'chat.replyTrack', link: { to: '/track-order', labelKey: 'chat.linkTrack' } },
+  { id: 'sizes', re: /(مقاس|مقاسات|قياس|المقاس|size|sizes|sizing|größe|taille)/i, reply: 'chat.replySize', link: { to: '/size-guide', labelKey: 'chat.linkSize' } },
+  { id: 'fitting', re: /(غرفة القياس|غرفه القياس|قياس افتراضي|جرب|أجرب|fitting|try on|fitting room)/i, reply: 'chat.replyFitting', link: { to: '/fitting-room', labelKey: 'chat.linkFitting' } },
+  { id: 'security', re: /(احتيال|اختراق|هكر|امان|أمان|سرق|نصب|خصوصية|حماية|fraud|hack|scam|security|privacy|safe)/i, reply: 'chat.replySecurity', link: { to: '/info/privacy', labelKey: 'chat.linkPrivacy' } },
+  { id: 'account', re: /(حسابي|حساب|تسجيل الدخول|تسجيل حساب|انشاء حساب|دخول|account|login|sign in|register|sign up)/i, reply: 'chat.replyAccount', link: { to: '/login', labelKey: 'chat.linkAccount' } },
   { id: 'shipping', re: /(شحن|توصيل|مدة التوصيل|shipping|delivery|livraison|envío)/i, reply: 'chat.replyShipping', link: { to: '/info/shipping', labelKey: 'chat.linkShipping' } },
   { id: 'returns', re: /(ارجاع|إرجاع|استرداد|استرجاع|return|refund|retour)/i, reply: 'chat.replyReturns', link: { to: '/info/returns', labelKey: 'chat.linkReturns' } },
   { id: 'payment', re: /(دفع|بطاقة|بايبال|قسط|payment|paypal|card|checkout)/i, reply: 'chat.replyPayment', link: null },
   { id: 'coupons', re: /(كوبون|خصم|عروض|تخفيض|coupon|discount|deal|promo)/i, reply: 'chat.replyCoupons', link: { to: '/deals', labelKey: 'chat.linkDeals' } },
-  { id: 'human', re: /(موظف|شخص|خدمة عملاء|عميل|بشر|human|agent|support person)/i, reply: 'chat.replyHuman', link: { to: '/contact', labelKey: 'chat.linkContact' } },
+  { id: 'brands', re: /(ماركة|ماركات|براند|براندات|brand|brands)/i, reply: 'chat.replyBrands', link: { to: '/brands', labelKey: 'chat.linkBrands' } },
+  { id: 'gifts', re: /(هدية|هدايا|gift|gifts|gift card)/i, reply: 'chat.replyGifts', link: { to: '/gift-cards', labelKey: 'chat.linkGifts' } },
+  { id: 'new', re: /(جديد|وصل حديثا|احدث|أحدث|new arrivals|latest|newest)/i, reply: 'chat.replyNew', link: { to: '/new-arrivals', labelKey: 'chat.linkNew' } },
+  { id: 'human', re: /(موظف|شخص|خدمة عملاء|عميل|بشر|واتساب|human|agent|support person|whatsapp)/i, reply: 'chat.replyHuman', link: { to: '/contact', labelKey: 'chat.linkContact' } },
   { id: 'thanks', re: /(شكرا|شكراً|ممتاز|رائع|thanks|thank you|merci|gracias)/i, reply: 'chat.replyThanks', link: null }
 ]
 
@@ -99,7 +106,11 @@ export default function ChatWidget() {
 
     for (const intent of INTENTS) {
       if (intent.re.test(query) || intent.re.test(qNorm)) {
-        return { text: t(intent.reply), link: intent.link ? { to: intent.link.to, label: t(intent.link.labelKey) } : null }
+        return {
+          text: t(intent.reply),
+          link: intent.link ? { to: intent.link.to, label: t(intent.link.labelKey) } : null,
+          whatsapp: ['security', 'human'].includes(intent.id) && Boolean(whatsappUrl)
+        }
       }
     }
 

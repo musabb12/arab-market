@@ -9,7 +9,7 @@ import { getSocialLinks, getWhatsAppUrl } from '../utils/social.js'
 
 export default function Footer() {
   const { t } = useTranslation()
-  const { categories, settings } = useStore()
+  const { categories, settings, siteData } = useStore()
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
 
@@ -21,6 +21,7 @@ export default function Footer() {
   const serviceLinks = [
     { to: '/help', key: 'footer.helpCenter' },
     { to: '/track-order', key: 'footer.trackOrder' },
+    { to: '/size-guide', key: 'footer.sizeGuide' },
     { to: '/info/returns', key: 'footer.returns' },
     { to: '/info/shipping', key: 'footer.shippingInfo' },
     { to: '/contact', key: 'footer.contactUs' }
@@ -36,11 +37,15 @@ export default function Footer() {
     { to: '/seller', key: 'footer.sellerDashboard' },
     { to: '/seller', key: 'footer.learnSelling' }
   ]
+  const customPages = Object.entries(siteData?.pages || {})
+    .filter(([slug]) => !['privacy', 'terms', 'returns', 'shipping', 'cookies', 'about'].includes(slug))
+    .map(([slug, p]) => ({ to: `/info/${slug}`, label: p?.title || slug }))
   const policyLinks = [
     { to: '/info/privacy', key: 'footer.privacy' },
     { to: '/info/terms', key: 'footer.terms' },
     { to: '/info/cookies', key: 'footer.cookies' },
-    { to: '/about', key: 'footer.about' }
+    { to: '/about', key: 'footer.about' },
+    ...customPages.map((p) => ({ to: p.to, label: p.label }))
   ]
 
   return (
@@ -172,7 +177,7 @@ export default function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center gap-5 text-xs text-slate-400">
             {policyLinks.map((l) => (
-              <Link key={l.key} to={l.to} className="hover:text-white transition-colors">{t(l.key)}</Link>
+              <Link key={l.key || l.to} to={l.to} className="hover:text-white transition-colors">{l.label || t(l.key)}</Link>
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -201,8 +206,8 @@ function FooterCol({ title, links }) {
       <h4 className="text-white font-semibold mb-4">{title}</h4>
       <ul className="space-y-2.5">
         {links.map((l) => (
-          <li key={l.key}>
-            <Link to={l.to} className="text-sm text-slate-400 hover:text-white transition-colors">{t(l.key)}</Link>
+          <li key={l.key || l.to}>
+            <Link to={l.to} className="text-sm text-slate-400 hover:text-white transition-colors">{l.label || t(l.key)}</Link>
           </li>
         ))}
       </ul>

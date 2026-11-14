@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../../context/StoreContext.jsx'
-import { SectionTitle, Card, Button, Modal, Field, TextInput, Select, Textarea, Toggle, Badge, SearchInput, Empty, AdminCardGrid, AdminEntityCard, AdminIconButton } from '../ui.jsx'
+import { SectionTitle, Card, Button, Modal, Field, TextInput, Select, Textarea, Toggle, Badge, SearchInput, Empty, AdminCardGrid, AdminEntityCard, AdminIconButton, inputClass } from '../ui.jsx'
 import Icon from '../../components/Icons.jsx'
 import ImageUploader from '../../components/ImageUploader.jsx'
 import { getBrand, getCategory, catName, brandLabel, sellerLabel, subcategoryLabel } from '../../utils/helpers.js'
@@ -10,12 +10,26 @@ import {
   localizePresetText,
   localizedFabric,
   localizedMeasurements,
-  localizedSizes
+  localizedSizes,
+  autoMeasurements,
+  ORIGIN_COUNTRIES
 } from '../../utils/productDetails.js'
 
 const BADGES = ['flashSale', 'featured', 'bestSeller', 'newArrival', 'rare']
 
 const COLOR_PRESETS = ['#111827', '#f8fafc', '#b91c1c', '#1e3a8a', '#c2410c', '#581c87', '#fbcfe8', '#93c5fd', '#854d0e', '#065f46']
+
+const GUIDE_COL_LABELS = {
+  chest: 'products.measureChest',
+  waist: 'products.measureWaist',
+  hips: 'products.measureHips',
+  shoulder: 'products.measureShoulder',
+  back: 'products.measureBack',
+  sleeve: 'products.measureSleeve',
+  length: 'products.measureLength',
+  height: 'products.measureHeight',
+  insole: 'products.measureInsole'
+}
 
 const emptyForm = (t) => {
   const cat = 'bags'
@@ -32,15 +46,23 @@ const emptyForm = (t) => {
     sellerId: 's1',
     image: '',
     gallery: [],
+    videos: [],
     badges: [],
     description: '',
     specsText: '',
     colors: ['#111827'],
     sizes: localizedSizes(cat, t),
+    sizeDetails: {},
+    attributes: {},
     fabric: localizedFabric(cat, t),
     measurements: localizedMeasurements(cat, t),
     flashPercent: '',
     sku: '',
+    origin: '',
+    designedIn: '',
+    collection: '',
+    shortDesc: '',
+    tagsText: '',
     active: true,
     limitedEdition: false,
     freeShipping: false
@@ -56,6 +78,7 @@ function normalizeInitial(initial, t) {
     ...initial,
     subcategory: initial.subcategory || '',
     gallery: images.filter((u) => u && u !== initial.image),
+    videos: Array.isArray(initial.videos) ? initial.videos : [],
     specsText: Array.isArray(initial.specs) ? initial.specs.join('\n') : (initial.specs || ''),
     colors: Array.isArray(initial.colors) && initial.colors.length ? initial.colors : ['#111827'],
     sizes: Array.isArray(initial.sizes) && initial.sizes.length
@@ -67,8 +90,14 @@ function normalizeInitial(initial, t) {
     measurements: initial.measurements && Object.keys(initial.measurements).length
       ? Object.fromEntries(Object.entries(initial.measurements).map(([k, v]) => [k, localizePresetText(v, t)]))
       : localizedMeasurements(cat, t),
+    attributes: initial.attributes && typeof initial.attributes === 'object' ? { ...initial.attributes } : {},
     flashPercent: initial.flashPercent ?? '',
     sku: initial.sku || '',
+    origin: initial.origin || '',
+    designedIn: initial.designedIn || '',
+    collection: initial.collection || '',
+    shortDesc: initial.shortDesc || '',
+    tagsText: Array.isArray(initial.tags) ? initial.tags.join(', ') : (initial.tags || ''),
     limitedEdition: Boolean(initial.limitedEdition || initial.badges?.includes('rare')),
     freeShipping: Boolean(initial.freeShipping),
     badges: Array.isArray(initial.badges) ? [...initial.badges] : []
@@ -256,9 +285,29 @@ function Chip({ active, onClick, children }) {
 
 function ProductForm({ initial, categories, brands, sellers, onSave, onCancel }) {
   const { t } = useTranslation()
+  const { siteData } = useStore()
   const [form, setForm] = useState(() => normalizeInitial(initial, t))
   const [customSize, setCustomSize] = useState('')
+  const [customMeasure, setCustomMeasure] = useState('')
   const [customColor, setCustomColor] = useState('#e04418')
+  const descRef = useRef(null)
+
+  const insertAtCursor = (before, after = '') => {
+    const el = descRef.current
+    const val = form.description || ''
+    if (!el) {
+      patch({ description: val + before + after })
+      return
+    }
+    const start = el.selectionStart ?? val.length
+    const end = el.selectionEnd ?? val.length
+    patch({ description: val.slice(0, start) + before + val.slice(start, end) + after + val.slice(end) })
+    requestAnimationFrame(() => {
+      el.focus()
+      const pos = start + before.length + (end - start)
+      el.selectionStart = el.selectionEnd = pos
+    })
+  }
 
   const categoryMeta = categories.find((c) => c.id === form.category)
   const config = useMemo(() => getCategoryFormConfig(form.category), [form.category])
@@ -269,6 +318,26 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
   )
 
   const patch = (partial) => setForm((f) => ({ ...f, ...partial }))
+
+  // Automation: fill per-size measurements from the admin size guide
+  const guideRows = (siteData.sizeGuide?.sections || [])
+    .filter((sec) => sec.enabled !== false)
+    .flatMap((sec) => sec.rows || [])
+  const guideRowFor = (size) => guideRows.find((r) => r.code && (r.code === size || size.includes(r.code) || r.code.includes(size)))
+  const hasGuideRows = form.sizes?.some((s) => guideRowFor(s))
+
+  const autofillSizeDetails = () => {
+    const next = { ...(form.sizeDetails || {}) }
+    form.sizes.forEach((s) => {
+      const row = guideRowFor(s)
+      if (!row) return
+      const parts = Object.entries(row.values || {})
+        .filter(([, v]) => v)
+        .map(([k, v]) => `${t(GUIDE_COL_LABELS[k] || k, { defaultValue: k })} ${v} cm`)
+      if (parts.length) next[s] = parts.join(' · ')
+    })
+    patch({ sizeDetails: next })
+  }
 
   const applyCategoryDefaults = (categoryId, keepCustom = false) => {
     const nextConfig = getCategoryFormConfig(categoryId)
@@ -283,7 +352,10 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
       measurements: keepCustom && f.measurements && Object.keys(f.measurements).length
         ? f.measurements
         : localizedMeasurements(categoryId, t),
-      colors: nextConfig.showColors ? (f.colors?.length ? f.colors : ['#111827']) : []
+      colors: nextConfig.showColors ? (f.colors?.length ? f.colors : ['#111827']) : [],
+      attributes: Object.fromEntries(
+        Object.entries(f.attributes || {}).filter(([key]) => (nextConfig.attributes || []).some((a) => a.key === key))
+      )
     }))
   }
 
@@ -314,6 +386,7 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
     const gallery = Array.isArray(form.gallery) ? form.gallery.filter(Boolean) : []
     const images = [form.image, ...gallery].filter(Boolean)
     const uniqueImages = [...new Set(images)]
+    const videos = [...new Set((form.videos || []).filter(Boolean))]
     const specs = form.specsText
       .split(/[\n,]+/)
       .map((s) => s.trim())
@@ -333,6 +406,9 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
       hex,
       images: uniqueImages
     }))
+    const attributes = Object.fromEntries(
+      Object.entries(form.attributes || {}).filter(([key]) => (config.attributes || []).some((a) => a.key === key))
+    )
 
     const payload = {
       name: form.name,
@@ -347,10 +423,13 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
       sellerId: form.sellerId,
       image: form.image || uniqueImages[0] || '',
       images: uniqueImages,
+      videos,
       badges,
       description: form.description,
       specs,
       sizes: form.sizes,
+      sizeDetails: form.sizeDetails || {},
+      attributes,
       fabric: config.showFabric ? form.fabric : '',
       measurements: form.measurements,
       colors: swatches,
@@ -361,9 +440,17 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
         sizes: form.sizes,
         fabric: config.showFabric ? form.fabric : '',
         measurements: form.measurements,
+        attributes,
+        videos,
         subcategory: form.subcategory || ''
       },
       flashPercent: form.flashPercent === '' || form.flashPercent == null ? null : Number(form.flashPercent),
+      sku: form.sku || '',
+      origin: form.origin || '',
+      designedIn: form.designedIn || '',
+      collection: form.collection || '',
+      shortDesc: form.shortDesc || '',
+      tags: (form.tagsText || '').split(',').map((s) => s.trim()).filter(Boolean),
       active: form.active !== false,
       freeShipping: form.freeShipping,
       limitedEdition: form.limitedEdition
@@ -429,6 +516,16 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
               hint={t('admin.products.galleryHint')}
             />
           </div>
+          <div className="sm:col-span-2">
+            <ImageUploader
+              media="video"
+              multiple
+              label={t('admin.products.videos')}
+              values={form.videos}
+              onChangeValues={(videos) => patch({ videos })}
+              hint={t('admin.products.videosHint')}
+            />
+          </div>
           <Field label={t('admin.common.price')}>
             <TextInput type="number" step="0.01" value={form.price} onChange={(e) => patch({ price: e.target.value })} required />
           </Field>
@@ -441,8 +538,72 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
           <Field label={t('admin.products.sku')}>
             <TextInput value={form.sku} onChange={(e) => patch({ sku: e.target.value })} placeholder="CV-BAG-001" />
           </Field>
+          <Field label={t('admin.products.madeIn')}>
+            <Select value={form.origin} onChange={(e) => patch({ origin: e.target.value })}>
+              <option value="">{t('admin.products.attrNone')}</option>
+              {ORIGIN_COUNTRIES.map((c) => (
+                <option key={c} value={c}>{t(`admin.countries.${c}`, { defaultValue: c })}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('admin.products.designedIn')} hint={t('admin.products.designedInHint')}>
+            <Select value={form.designedIn} onChange={(e) => patch({ designedIn: e.target.value })}>
+              <option value="">{t('admin.products.attrNone')}</option>
+              {ORIGIN_COUNTRIES.map((c) => (
+                <option key={c} value={c}>{t(`admin.countries.${c}`, { defaultValue: c })}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('admin.products.collection')}>
+            <TextInput value={form.collection} onChange={(e) => patch({ collection: e.target.value })} placeholder={t('admin.products.collectionPlaceholder')} />
+          </Field>
+          <Field label={t('admin.products.shortDesc')} hint={t('admin.products.shortDescHint')} className="sm:col-span-2">
+            <TextInput value={form.shortDesc} onChange={(e) => patch({ shortDesc: e.target.value })} maxLength={160} placeholder={t('admin.products.shortDescPlaceholder')} />
+          </Field>
           <Field label={t('admin.common.description')} className="sm:col-span-2">
-            <Textarea rows={3} value={form.description} onChange={(e) => patch({ description: e.target.value })} />
+            <div className="rounded-xl border border-slate-300 overflow-hidden bg-white transition-all focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-50">
+              <div className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+                {[
+                  { label: 'B', tip: t('admin.products.fmtBold'), run: () => insertAtCursor('**', '**') },
+                  { label: 'H', tip: t('admin.products.fmtHeading'), run: () => insertAtCursor('### ') },
+                  { label: '•', tip: t('admin.products.fmtBullet'), run: () => insertAtCursor('- ') },
+                  { label: '―', tip: t('admin.products.fmtSep'), run: () => insertAtCursor('\n—\n') }
+                ].map((b) => (
+                  <button
+                    key={b.label}
+                    type="button"
+                    title={b.tip}
+                    onClick={b.run}
+                    className="h-7 w-7 rounded-lg text-xs font-black text-slate-500 transition-all hover:bg-white hover:text-brand-600 hover:shadow-sm"
+                  >
+                    {b.label}
+                  </button>
+                ))}
+                <span className="ms-auto pe-1 text-[10px] font-bold text-slate-400" dir="ltr">
+                  {(form.description || '').length}
+                </span>
+              </div>
+              <textarea
+                ref={descRef}
+                rows={8}
+                dir="auto"
+                value={form.description}
+                onChange={(e) => patch({ description: e.target.value })}
+                placeholder={t('admin.products.descPlaceholder')}
+                className="w-full px-3.5 py-3 text-sm text-slate-800 outline-none resize-y min-h-[140px] placeholder:text-slate-400"
+              />
+            </div>
+            <p className="mt-1.5 text-[10px] text-slate-400">{t('admin.products.descFormatHint')}</p>
+          </Field>
+          <Field label={t('admin.products.tags')} hint={t('admin.products.tagsHint')} className="sm:col-span-2">
+            <TextInput value={form.tagsText} onChange={(e) => patch({ tagsText: e.target.value })} placeholder={t('admin.products.tagsPlaceholder')} />
+            {(form.tagsText || '').split(',').map((s) => s.trim()).filter(Boolean).length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {(form.tagsText || '').split(',').map((s) => s.trim()).filter(Boolean).map((tag) => (
+                  <span key={tag} className="rounded-full bg-brand-50 border border-brand-100 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700" dir="auto">#{tag}</span>
+                ))}
+              </div>
+            )}
           </Field>
         </div>
       </Section>
@@ -488,7 +649,7 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
 
           <div className="space-y-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 mb-2">{t('admin.products.sizes')}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 mb-2">{config.sizesLabel === 'volumes' ? t('admin.products.volumes') : t('admin.products.sizes')}</p>
               <div className="flex flex-wrap gap-2">
                 {sizeChoices.map((size) => (
                   <Chip key={size} active={form.sizes.includes(size)} onClick={() => toggleSize(size)}>
@@ -517,6 +678,32 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
                   <Icon name="plus" size={14} />
                 </Button>
               </div>
+
+              {form.sizes.length > 0 && config.showSizeDetails && (
+                <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <p className="text-[11px] font-semibold text-slate-600">{t(config.sizeDetailsType === 'shoes' ? 'admin.products.sizeDetailsHintShoes' : 'admin.products.sizeDetailsHint')}</p>
+                    {hasGuideRows && (
+                      <Button variant="ghost" className="!px-2.5 !py-1 !text-[11px]" onClick={autofillSizeDetails}>
+                        ⚡ {t('admin.products.autofillGuide')}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    {form.sizes.map((s) => (
+                      <div key={s} className="flex items-center gap-2">
+                        <span className="w-16 shrink-0 rounded-lg bg-midnight-900 text-white text-center text-xs font-bold py-2">{s}</span>
+                        <TextInput
+                          value={form.sizeDetails?.[s] || ''}
+                          onChange={(e) => patch({ sizeDetails: { ...(form.sizeDetails || {}), [s]: e.target.value } })}
+                          placeholder={t(config.sizeDetailsType === 'shoes' ? 'admin.products.sizeDetailsPlaceholderShoes' : 'admin.products.sizeDetailsPlaceholder')}
+                          className="!py-2 text-xs"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {config.showFabric && (
@@ -528,16 +715,95 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 mb-2">{t('admin.products.measurements')}</p>
               <div className="grid sm:grid-cols-2 gap-3">
-                {config.measureKeys.map((key) => (
-                  <Field key={key} label={t(`admin.products.measure.${key}`, { defaultValue: key })}>
-                    <TextInput
-                      value={form.measurements?.[key] || ''}
-                      onChange={(e) => patch({ measurements: { ...form.measurements, [key]: e.target.value } })}
-                    />
-                  </Field>
+                {[...new Set([...config.measureKeys, ...Object.keys(form.measurements || {})])].map((key) => (
+                  <div key={key} className="relative">
+                    <Field label={t(`admin.products.measure.${key}`, { defaultValue: key })}>
+                      <TextInput
+                        value={form.measurements?.[key] || ''}
+                        onChange={(e) => patch({ measurements: { ...form.measurements, [key]: e.target.value } })}
+                      />
+                    </Field>
+                    {!config.measureKeys.includes(key) && (
+                      <button
+                        type="button"
+                        onClick={() => patch({ measurements: Object.fromEntries(Object.entries(form.measurements || {}).filter(([k]) => k !== key)) })}
+                        className="absolute -top-1 end-0 p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                        title={t('admin.common.delete')}
+                      >
+                        <Icon name="close" size={13} />
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
+              <div className="mt-3 flex gap-2">
+                <TextInput
+                  value={customMeasure}
+                  onChange={(e) => setCustomMeasure(e.target.value)}
+                  placeholder={t('admin.products.measureFieldPlaceholder')}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const k = customMeasure.trim()
+                    if (!k) return
+                    if (!(k in (form.measurements || {}))) patch({ measurements: { ...(form.measurements || {}), [k]: '' } })
+                    setCustomMeasure('')
+                  }}
+                >
+                  <Icon name="plus" size={14} /> {t('admin.products.addMeasureField')}
+                </Button>
+              </div>
             </div>
+
+            {config.attributes?.length > 0 && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 mb-2">{t('admin.products.typeAttributes')}</p>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {config.attributes.map((attr) => {
+                    const val = form.attributes?.[attr.key] || ''
+                    const isCustom = val !== '' && !attr.options.includes(val)
+                    return (
+                      <Field key={attr.key} label={t(`productDetails.attr.${attr.key}`, { defaultValue: attr.key })}>
+                        <Select
+                          value={isCustom ? '__custom' : val}
+                          onChange={(e) => {
+                            const v = e.target.value
+                            if (v === '__custom') {
+                              patch({ attributes: { ...(form.attributes || {}), [attr.key]: t('admin.products.customValue') } })
+                              return
+                            }
+                            // Automation: some options auto-fill typical measurements
+                            const auto = v ? autoMeasurements(form.category, attr.key, v) : null
+                            patch({
+                              attributes: { ...(form.attributes || {}), [attr.key]: v },
+                              ...(auto ? { measurements: { ...(form.measurements || {}), ...auto } } : {})
+                            })
+                          }}
+                        >
+                          <option value="">{t('admin.products.attrNone')}</option>
+                          {attr.options.map((opt) => (
+                            <option key={opt} value={opt}>{t(`productDetails.opt.${opt}`, { defaultValue: opt })}</option>
+                          ))}
+                          <option value="__custom">{t('admin.products.customOption')}</option>
+                        </Select>
+                        {isCustom && (
+                          <TextInput
+                            className="mt-1.5"
+                            value={val}
+                            placeholder={t('admin.products.customValuePlaceholder')}
+                            onChange={(e) => patch({ attributes: { ...(form.attributes || {}), [attr.key]: e.target.value } })}
+                          />
+                        )}
+                      </Field>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             {config.showColors && (
               <div>

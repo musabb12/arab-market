@@ -6,7 +6,8 @@ import {
   loadUser,
   serializeSeller,
   serializeProduct,
-  requireRoles
+  requireRoles,
+  parseJson
 } from '../middleware.js'
 
 const router = Router()
@@ -122,6 +123,7 @@ const productSchema = z.object({
   specs: z.array(z.string()).optional(),
   badges: z.array(z.string()).optional(),
   colors: z.array(z.string()).optional(),
+  videos: z.array(z.string()).optional(),
   active: z.boolean().optional()
 })
 
@@ -150,7 +152,9 @@ router.post('/products', authRequired, loadUser, async (req, res) => {
       description: d.description || '',
       specs: JSON.stringify(d.specs || []),
       badges: JSON.stringify(d.badges || []),
-      colors: JSON.stringify(d.colors || []),
+      colors: JSON.stringify(
+        d.videos?.length ? { swatches: d.colors || [], videos: d.videos } : d.colors || []
+      ),
       active: d.active !== false
     },
     include: { seller: true }
@@ -181,7 +185,12 @@ router.patch('/products/:id', authRequired, loadUser, async (req, res) => {
       ...(d.active != null ? { active: Boolean(d.active) } : {}),
       ...(d.categoryId ? { categoryId: String(d.categoryId) } : {}),
       ...(d.badges ? { badges: JSON.stringify(d.badges) } : {}),
-      ...(d.specs ? { specs: JSON.stringify(d.specs) } : {})
+      ...(d.specs ? { specs: JSON.stringify(d.specs) } : {}),
+      ...(d.videos ? (() => {
+        const raw = parseJson(existing.colors, [])
+        const meta = Array.isArray(raw) ? { swatches: raw } : raw || {}
+        return { colors: JSON.stringify({ ...meta, videos: d.videos }) }
+      })() : {})
     },
     include: { seller: true }
   })

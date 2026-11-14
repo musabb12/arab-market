@@ -17,8 +17,11 @@ export default function SearchPage() {
     return products.filter(
       (p) =>
         p.name.toLowerCase().includes(needle) ||
-        p.description.toLowerCase().includes(needle) ||
-        p.specs.some((s) => s.toLowerCase().includes(needle)) ||
+        (p.description || '').toLowerCase().includes(needle) ||
+        (p.shortDesc || '').toLowerCase().includes(needle) ||
+        (p.tags || []).some((tg) => tg.toLowerCase().includes(needle)) ||
+        (p.specs || []).some((s) => s.toLowerCase().includes(needle)) ||
+        Object.values(p.attributes || {}).some((v) => String(v).toLowerCase().includes(needle)) ||
         p.category.includes(needle)
     )
   }, [q, products])
