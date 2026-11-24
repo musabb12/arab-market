@@ -19,6 +19,7 @@ const GROUPS = [
     items: [
       { to: '/admin/products', icon: 'box', labelKey: 'admin.nav.products' },
       { to: '/admin/categories', icon: 'tag', labelKey: 'admin.nav.categories' },
+      { to: '/admin/inventory', icon: 'box', labelKey: 'admin.nav.inventory' },
       { to: '/admin/brands', icon: 'sparkle', labelKey: 'admin.nav.brands' },
       { to: '/admin/reviews', icon: 'star', labelKey: 'admin.nav.reviews' }
     ]

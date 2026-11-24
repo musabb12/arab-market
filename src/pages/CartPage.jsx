@@ -127,9 +127,19 @@ export default function CartPage() {
                   </div>
                 )}
 
-                <button onClick={() => navigate('/checkout')} className="mt-5 w-full py-4 rounded-full bg-brand-600 text-white font-semibold transition-all">
+                <button
+                  onClick={() => navigate('/checkout')}
+                  disabled={settings?.checkoutEnabled === false}
+                  className="mt-5 w-full py-4 rounded-full bg-brand-600 text-white font-semibold transition-all disabled:opacity-50"
+                >
                   {t('cart.checkout')}
                 </button>
+                {settings?.checkoutEnabled === false && (
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-amber-600 mt-3">
+                    <Icon name="info" size={12} />
+                    {t('common.ordersPaused')}
+                  </p>
+                )}
                 <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400 mt-3">
                   <Icon name="lock" size={12} />
                   {t('cart.secure')}

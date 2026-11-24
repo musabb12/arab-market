@@ -7,6 +7,19 @@ import { api, setToken, getStoredToken, isApiUnavailable } from '../api/client.j
 
 const StoreContext = createContext(null)
 
+// Top-level siteData keys owned by the server API — never synced as site content.
+const SITE_SYNC_EXCLUDE = new Set([
+  'catalogVersion', 'products', 'sellers', 'users', 'orders', 'coupons',
+  'tickets', 'notifications', 'adminUsers', 'payments', 'shippingMethods'
+])
+function pickSiteContent(sd) {
+  const out = {}
+  for (const [k, v] of Object.entries(sd || {})) {
+    if (!SITE_SYNC_EXCLUDE.has(k)) out[k] = v
+  }
+  return out
+}
+
 const STORAGE_KEYS = {
   cart: 'lumina_cart',
   wishlist: 'lumina_wishlist',
@@ -386,6 +399,8 @@ export function StoreProvider({ children }) {
     setToasts((prev) => prev.filter((x) => x.id !== id))
   }
 
+  const siteContentRef = useRef({})
+
   const refreshCatalog = useCallback(async () => {
     try {
       const data = await api.catalog()
@@ -411,14 +426,16 @@ export function StoreProvider({ children }) {
       const coupons = Array.isArray(data.coupons)
         ? data.coupons.map((c) => ({ ...c, discount: c.discount ?? c.value }))
         : null
+      const sc = siteContentRef.current
       setSiteData((prev) => ({
         ...prev,
+        ...sc,
         products,
         sellers: sellers || prev.sellers,
-        categories: categories.length ? byDefaultOrder(categories, defaultSiteData.categories) : prev.categories,
-        brands: brands.length ? withBrandMeta(brands) : prev.brands,
+        categories: sc.categories || (categories.length ? byDefaultOrder(categories, defaultSiteData.categories) : prev.categories),
+        brands: sc.brands || (brands.length ? withBrandMeta(brands) : prev.brands),
         coupons: coupons?.length ? coupons : prev.coupons,
-        settings: { ...prev.settings, ...(data.settings || {}) },
+        settings: sc.settings || { ...prev.settings, ...(data.settings || {}) },
         payments: data.payments || prev.payments,
         shippingMethods: data.shippingMethods || prev.shippingMethods
       }))
@@ -438,6 +455,15 @@ export function StoreProvider({ children }) {
     ;(async () => {
       await refreshCatalog()
       if (cancelled) return
+      try {
+        const { content } = await api.siteContent()
+        if (!cancelled && content && typeof content === 'object' && !Array.isArray(content)) {
+          siteContentRef.current = content
+          setSiteData((prev) => ({ ...prev, ...content }))
+        }
+      } catch {
+        /* keep local siteData when API is down */
+      }
       const token = getStoredToken()
       if (!token) return
       try {
@@ -467,12 +493,13 @@ export function StoreProvider({ children }) {
   }, [refreshCatalog])
 
   const addToCart = (product, qty = 1) => {
+    const key = `${product.id}|${product.selectedColor || ''}|${product.selectedSize || ''}`
     setCart((prev) => {
-      const existing = prev.find((x) => x.id === product.id)
+      const existing = prev.find((x) => x.id === key)
       if (existing) {
-        return prev.map((x) => (x.id === product.id ? { ...x, qty: x.qty + qty } : x))
+        return prev.map((x) => (x.id === key ? { ...x, qty: x.qty + qty } : x))
       }
-      return [...prev, { id: product.id, product, qty }]
+      return [...prev, { id: key, product, qty }]
     })
     toast(t('notif.addedToCart'))
     setCartOpen(true)
@@ -506,6 +533,7 @@ export function StoreProvider({ children }) {
   }
 
   const toggleCompare = (product) => {
+    if (siteData.settings?.allowCompare === false) return
     setCompare((prev) => {
       const exists = prev.some((x) => x.id === product.id)
       if (exists) return prev.filter((x) => x.id !== product.id)
@@ -595,12 +623,12 @@ export function StoreProvider({ children }) {
     }
   }
 
-  const register = async ({ name, email, password, phone }) => {
+  const register = async ({ name, email, password, phone, ...extra }) => {
     const normalized = (email || '').toLowerCase().trim()
     try {
       const { token, user: u } = await api.register({ name, email: normalized, password, phone })
       setToken(token)
-      setUser(u)
+      setUser(extra && Object.keys(extra).length ? { ...u, ...extra } : u)
       setApiOnline(true)
       toast(t('notif.welcome').replace(/Lumina Market|Ciar VIP/g, t('brand')))
       return u
@@ -616,9 +644,9 @@ export function StoreProvider({ children }) {
       if (accounts.some((a) => a.email === normalized)) {
         throw new Error(t('auth.emailTaken'))
       }
-      const account = { name, email: normalized, password, phone: phone || '' }
+      const account = { name, email: normalized, password, phone: phone || '', ...extra }
       saveLocalAccounts([...accounts, account])
-      const u = makeLocalUser(account)
+      const u = { ...makeLocalUser(account), ...extra }
       setToken(`local-${u.id}`)
       setUser(u)
       toast(t('notif.welcome').replace(/Lumina Market|Ciar VIP/g, t('brand')))
@@ -634,6 +662,9 @@ export function StoreProvider({ children }) {
   }
 
   const placeOrder = async (checkoutData) => {
+    if (siteData.settings?.checkoutEnabled === false) {
+      throw new Error('Ordering is temporarily paused')
+    }
     const payload = {
       email: checkoutData.email,
       paymentMethod: checkoutData.payment === 'card' ? 'card' : 'cod',
@@ -650,7 +681,12 @@ export function StoreProvider({ children }) {
         country: checkoutData.address?.country || checkoutData.country,
         phone: checkoutData.address?.phone || checkoutData.phone || ''
       },
-      items: cart.map((c) => ({ productId: c.id, qty: c.qty }))
+      items: cart.map((c) => ({
+        productId: c.product.id,
+        qty: c.qty,
+        color: c.product.selectedColor || '',
+        size: c.product.selectedSize || ''
+      }))
     }
 
     if (!apiOnline) {
@@ -663,6 +699,13 @@ export function StoreProvider({ children }) {
         date: new Date().toISOString()
       }
       setOrders((prev) => [order, ...prev])
+      setSiteData((prev) => ({
+        ...prev,
+        products: prev.products.map((p) => {
+          const qty = cart.filter((c) => c.product.id === p.id).reduce((s, c) => s + (c.qty || 1), 0)
+          return qty ? { ...p, stock: Math.max(0, (Number(p.stock) || 0) - qty) } : p
+        })
+      }))
       setCart([])
       return { order, checkoutUrl: null }
     }
@@ -678,6 +721,13 @@ export function StoreProvider({ children }) {
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)))
   }
 
+  const trackAdClick = (adId) => {
+    updateSite((prev) => ({
+      ...prev,
+      ads: (prev.ads || []).map((a) => (a.id === adId ? { ...a, clicks: (a.clicks || 0) + 1 } : a))
+    }))
+  }
+
   const pushNotification = (notif) => {
     setSiteData((prev) => ({
       ...prev,
@@ -688,12 +738,27 @@ export function StoreProvider({ children }) {
     }))
   }
 
+  const siteSyncTimer = useRef(null)
+  const pushSiteContent = (next) => {
+    if (!getStoredToken()) return
+    const content = pickSiteContent(next)
+    clearTimeout(siteSyncTimer.current)
+    siteSyncTimer.current = setTimeout(() => {
+      api.adminSaveSiteContent(content).catch(() => {})
+    }, 700)
+  }
+
   const updateSite = (updater) => {
-    setSiteData((prev) => (typeof updater === 'function' ? updater(prev) : updater))
+    setSiteData((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater
+      pushSiteContent(next)
+      return next
+    })
   }
 
   const resetSiteData = () => {
     setSiteData(defaultSiteData)
+    pushSiteContent(defaultSiteData)
     refreshCatalog()
   }
 
@@ -753,17 +818,19 @@ export function StoreProvider({ children }) {
         })
         try {
           const overview = await api.adminOverview()
-          const [productsRes, sellersRes, ordersRes, usersRes] = await Promise.all([
+          const [productsRes, sellersRes, ordersRes, usersRes, couponsRes] = await Promise.all([
             api.adminProducts(),
             api.adminSellers(),
             api.adminOrders(),
-            api.adminUsers()
+            api.adminUsers(),
+            api.adminCoupons().catch(() => null)
           ])
           setSiteData((prev) => ({
             ...prev,
             products: productsRes.products,
             sellers: sellersRes.sellers,
             users: usersRes.users,
+            coupons: Array.isArray(couponsRes?.coupons) ? couponsRes.coupons : prev.coupons,
             notifications: [
               {
                 id: `n-admin-${Date.now()}`,
@@ -830,6 +897,7 @@ export function StoreProvider({ children }) {
       orders,
       placeOrder,
       updateOrder,
+      trackAdClick,
       isInWishlist: (id) => wishlist.some((x) => x.id === id),
       isInCompare: (id) => compare.some((x) => x.id === id),
       siteData,

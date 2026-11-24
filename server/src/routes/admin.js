@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import { prisma } from '../prisma.js'
 import {
   authRequired,
@@ -6,12 +7,65 @@ import {
   serializeProduct,
   serializeSeller,
   serializeUser,
-  parseJson
+  parseJson,
+  generateSku
 } from '../middleware.js'
+import { ORDER_STATUSES, PAYMENT_STATUSES, cancelOrder } from './orders.js'
 
 const router = Router()
 
 router.use(authRequired, requireRoles('admin', 'manager'))
+
+const nonEmptyStr = z.string().min(1).max(300)
+
+const productCreateSchema = z.object({
+  name: z.string().min(2).max(300),
+  sku: z.string().max(40).optional(),
+  brand: z.string().max(64).optional(),
+  brandId: z.string().max(64).optional(),
+  category: z.string().min(1).max(64).optional(),
+  categoryId: z.string().min(1).max(64).optional(),
+  sellerId: z.string().min(1).max(64),
+  price: z.number().positive().max(10_000_000),
+  originalPrice: z.number().positive().max(10_000_000).nullable().optional(),
+  rating: z.number().min(0).max(5).optional(),
+  reviews: z.number().int().min(0).optional(),
+  image: z.string().max(200_000).optional(),
+  images: z.array(z.string().max(200_000)).max(20).optional(),
+  badges: z.array(z.string().max(60)).max(10).optional(),
+  stock: z.number().int().min(0).max(1_000_000).optional(),
+  colors: z.union([z.array(z.string().max(60)), z.object({}).passthrough()]).optional(),
+  colorsMeta: z.object({}).passthrough().optional(),
+  colorVariants: z.array(z.object({}).passthrough()).max(50).optional(),
+  sizes: z.array(z.string().max(30)).max(50).optional(),
+  fabric: z.string().max(200).optional(),
+  measurements: z.object({}).passthrough().optional(),
+  attributes: z.object({}).passthrough().optional(),
+  videos: z.array(z.string().max(500)).max(10).optional(),
+  subcategory: z.string().max(120).optional(),
+  description: z.string().max(20_000).optional(),
+  specs: z.array(z.string().max(300)).max(50).optional(),
+  active: z.boolean().optional(),
+  flashPercent: z.number().int().min(1).max(99).nullable().optional()
+})
+
+const productPatchSchema = productCreateSchema.partial()
+
+const sellerPatchSchema = z.object({
+  name: z.string().min(2).max(200).optional(),
+  status: z.enum(['pending', 'approved', 'suspended', 'rejected']).optional(),
+  commissionRate: z.number().min(0).max(100).optional(),
+  country: z.string().max(100).optional()
+}).strict()
+
+const orderPatchSchema = z.object({
+  status: z.enum(ORDER_STATUSES).optional(),
+  paymentStatus: z.enum(PAYMENT_STATUSES).optional()
+}).strict()
+
+function badRequest(res, parsed) {
+  return res.status(400).json({ error: parsed.error.flatten() })
+}
 
 router.get('/overview', async (_req, res) => {
   const [productCount, orderCount, sellerCount, userCount, orders] = await Promise.all([
@@ -50,7 +104,8 @@ router.get('/overview', async (_req, res) => {
 router.get('/products', async (_req, res) => {
   const products = await prisma.product.findMany({
     include: { seller: true },
-    orderBy: { updatedAt: 'desc' }
+    orderBy: { updatedAt: 'desc' },
+    take: 1000
   })
   res.json({ products: products.map(serializeProduct) })
 })
@@ -59,13 +114,14 @@ function packColorsMeta(d) {
   if (d.colorsMeta && typeof d.colorsMeta === 'object') return JSON.stringify(d.colorsMeta)
   if (d.colors && !Array.isArray(d.colors) && typeof d.colors === 'object') return JSON.stringify(d.colors)
   const swatches = Array.isArray(d.colors) ? d.colors : []
-  if (d.sizes || d.fabric || d.measurements || d.subcategory || d.colorVariants || d.videos) {
+  if (d.sizes || d.fabric || d.measurements || d.subcategory || d.colorVariants || d.videos || d.attributes) {
     return JSON.stringify({
       swatches,
       variants: d.colorVariants || [],
       sizes: d.sizes || [],
       fabric: d.fabric || '',
       measurements: d.measurements || {},
+      attributes: d.attributes || {},
       videos: d.videos || [],
       subcategory: d.subcategory || ''
     })
@@ -80,14 +136,36 @@ async function mergeVideos(productId, videos) {
   return JSON.stringify({ ...meta, videos: Array.isArray(videos) ? videos : [] })
 }
 
+// PATCH: merge meta fields with the stored blob so partial updates keep siblings.
+async function mergeMeta(productId, d) {
+  if (d.colorsMeta && typeof d.colorsMeta === 'object') return JSON.stringify(d.colorsMeta)
+  const existing = await prisma.product.findUnique({ where: { id: productId }, select: { colors: true } })
+  const raw = parseJson(existing?.colors, [])
+  const base = Array.isArray(raw) ? { swatches: raw } : { ...raw }
+  if (d.colors != null) {
+    base.swatches = Array.isArray(d.colors) ? d.colors : d.colors.swatches ?? base.swatches
+  }
+  if (d.colorVariants != null) base.variants = d.colorVariants
+  if (d.sizes != null) base.sizes = d.sizes
+  if (d.fabric != null) base.fabric = d.fabric
+  if (d.measurements != null) base.measurements = d.measurements
+  if (d.attributes != null) base.attributes = d.attributes
+  if (d.videos != null) base.videos = d.videos
+  if (d.subcategory != null) base.subcategory = d.subcategory
+  return JSON.stringify(base)
+}
+
 router.post('/products', async (req, res) => {
-  const d = req.body
+  const parsed = productCreateSchema.safeParse(req.body)
+  if (!parsed.success) return badRequest(res, parsed)
+  const d = parsed.data
   const images = Array.isArray(d.images) && d.images.length ? d.images : [d.image].filter(Boolean)
   const product = await prisma.product.create({
     data: {
+      sku: d.sku || generateSku(),
       name: d.name,
       brandId: d.brand || d.brandId || '',
-      categoryId: d.category || d.categoryId,
+      categoryId: d.category || d.categoryId || '',
       sellerId: d.sellerId,
       price: Number(d.price),
       originalPrice: d.originalPrice != null ? Number(d.originalPrice) : null,
@@ -109,9 +187,12 @@ router.post('/products', async (req, res) => {
 })
 
 router.patch('/products/:id', async (req, res) => {
-  const d = req.body
+  const parsed = productPatchSchema.safeParse(req.body)
+  if (!parsed.success) return badRequest(res, parsed)
+  const d = parsed.data
   const data = {
     ...(d.name != null ? { name: d.name } : {}),
+    ...(d.sku != null ? { sku: d.sku || generateSku() } : {}),
     ...(d.price != null ? { price: Number(d.price) } : {}),
     ...(d.originalPrice != null ? { originalPrice: Number(d.originalPrice) || null } : {}),
     ...(d.stock != null ? { stock: Number(d.stock) } : {}),
@@ -129,8 +210,8 @@ router.patch('/products/:id', async (req, res) => {
     ...(d.flashPercent !== undefined
       ? { flashPercent: d.flashPercent != null && d.flashPercent !== '' ? Number(d.flashPercent) : null }
       : {}),
-    ...(d.colors != null || d.colorsMeta != null || d.sizes != null || d.fabric != null || d.measurements != null || d.subcategory != null
-      ? { colors: packColorsMeta(d) }
+    ...(d.colors != null || d.colorsMeta != null || d.sizes != null || d.fabric != null || d.measurements != null || d.subcategory != null || d.attributes != null
+      ? { colors: await mergeMeta(req.params.id, d) }
       : d.videos != null
         ? { colors: await mergeVideos(req.params.id, d.videos) }
         : {})
@@ -154,7 +235,9 @@ router.get('/sellers', async (_req, res) => {
 })
 
 router.patch('/sellers/:id', async (req, res) => {
-  const d = req.body
+  const parsed = sellerPatchSchema.safeParse(req.body)
+  if (!parsed.success) return badRequest(res, parsed)
+  const d = parsed.data
   const seller = await prisma.seller.update({
     where: { id: req.params.id },
     data: {
@@ -175,7 +258,8 @@ router.patch('/sellers/:id', async (req, res) => {
 router.get('/orders', async (_req, res) => {
   const orders = await prisma.order.findMany({
     include: { items: true },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: 'desc' },
+    take: 1000
   })
   res.json({
     orders: orders.map((o) => ({
@@ -193,15 +277,43 @@ router.get('/orders', async (_req, res) => {
 })
 
 router.patch('/orders/:id', async (req, res) => {
-  const order = await prisma.order.update({
-    where: { id: req.params.id },
-    data: {
-      ...(req.body.status ? { status: req.body.status } : {}),
-      ...(req.body.paymentStatus ? { paymentStatus: req.body.paymentStatus } : {})
-    },
-    include: { items: true }
-  })
-  res.json({ order })
+  const parsed = orderPatchSchema.safeParse(req.body)
+  if (!parsed.success) return badRequest(res, parsed)
+  const { status, paymentStatus } = parsed.data
+
+  try {
+    // Cancelling reverses stock/coupon/earnings atomically — route through cancelOrder.
+    if (status === 'cancelled') {
+      const existing = await prisma.order.findUnique({ where: { id: req.params.id } })
+      if (!existing) return res.status(404).json({ error: 'Order not found' })
+      if (existing.status !== 'cancelled') {
+        const cancelled = await cancelOrder(req.params.id)
+        return res.json({ order: cancelled })
+      }
+      return res.json({ order: existing })
+    }
+
+    const existing = await prisma.order.findUnique({ where: { id: req.params.id } })
+    if (!existing) return res.status(404).json({ error: 'Order not found' })
+    if (existing.status === 'cancelled') {
+      return res.status(400).json({ error: 'A cancelled order cannot be changed' })
+    }
+    if (status === 'awaiting_payment' && existing.status !== 'awaiting_payment') {
+      return res.status(400).json({ error: 'Cannot move an order back to awaiting payment' })
+    }
+
+    const order = await prisma.order.update({
+      where: { id: req.params.id },
+      data: {
+        ...(status ? { status } : {}),
+        ...(paymentStatus ? { paymentStatus } : {})
+      },
+      include: { items: true }
+    })
+    res.json({ order })
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || 'Update failed' })
+  }
 })
 
 router.get('/users', async (_req, res) => {
@@ -213,7 +325,9 @@ router.get('/users', async (_req, res) => {
     users: users.map((u) => ({
       ...serializeUser(u),
       orders: u.orders.length,
-      spent: u.orders.reduce((s, o) => s + o.total, 0),
+      spent: u.orders
+        .filter((o) => o.status !== 'cancelled' && ['paid', 'cod'].includes(o.paymentStatus))
+        .reduce((s, o) => s + o.total, 0),
       joined: u.createdAt.toISOString().slice(0, 10),
       status: 'active'
     }))
@@ -227,9 +341,106 @@ router.get('/settings', async (_req, res) => {
   res.json({ settings })
 })
 
+const couponSchema = z.object({
+  code: z.string().min(2).max(40),
+  type: z.enum(['percent', 'fixed']).default('percent'),
+  value: z.number().positive().max(1_000_000),
+  status: z.enum(['active', 'inactive']).default('active'),
+  limit: z.number().int().min(0).max(1_000_000).default(100),
+  minOrder: z.number().min(0).max(10_000_000).default(0),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+  perUserLimit: z.number().int().min(0).max(1000).default(0)
+})
+
+const serializeCoupon = (c) => ({
+  ...c,
+  discount: c.value,
+  expires: c.expiresAt ? c.expiresAt.toISOString().slice(0, 10) : ''
+})
+
+router.get('/coupons', async (_req, res) => {
+  const coupons = await prisma.coupon.findMany({ orderBy: { code: 'asc' } })
+  res.json({ coupons: coupons.map(serializeCoupon) })
+})
+
+router.post('/coupons', async (req, res) => {
+  const parsed = couponSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const d = parsed.data
+  const exists = await prisma.coupon.findUnique({ where: { code: d.code.toUpperCase() } })
+  if (exists) return res.status(409).json({ error: 'Coupon code already exists' })
+  const coupon = await prisma.coupon.create({
+    data: {
+      code: d.code.toUpperCase(),
+      type: d.type,
+      value: d.value,
+      status: d.status,
+      limit: d.limit,
+      minOrder: d.minOrder,
+      expiresAt: d.expiresAt ? new Date(d.expiresAt) : null,
+      perUserLimit: d.perUserLimit
+    }
+  })
+  res.status(201).json({ coupon: serializeCoupon(coupon) })
+})
+
+router.patch('/coupons/:id', async (req, res) => {
+  const parsed = couponSchema.partial().safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const d = parsed.data
+  try {
+    const coupon = await prisma.coupon.update({
+      where: { id: req.params.id },
+      data: {
+        ...(d.code ? { code: d.code.toUpperCase() } : {}),
+        ...(d.type ? { type: d.type } : {}),
+        ...(d.value != null ? { value: d.value } : {}),
+        ...(d.status ? { status: d.status } : {}),
+        ...(d.limit != null ? { limit: d.limit } : {}),
+        ...(d.minOrder != null ? { minOrder: d.minOrder } : {}),
+        ...(d.expiresAt !== undefined ? { expiresAt: d.expiresAt ? new Date(d.expiresAt) : null } : {}),
+        ...(d.perUserLimit != null ? { perUserLimit: d.perUserLimit } : {})
+      }
+    })
+    res.json({ coupon: serializeCoupon(coupon) })
+  } catch {
+    res.status(404).json({ error: 'Coupon not found' })
+  }
+})
+
+router.delete('/coupons/:id', async (req, res) => {
+  try {
+    await prisma.coupon.delete({ where: { id: req.params.id } })
+    res.json({ ok: true })
+  } catch {
+    res.status(404).json({ error: 'Coupon not found' })
+  }
+})
+
+// Publish storefront content (siteData minus API-owned collections).
+router.patch('/site-content', async (req, res) => {
+  const content = req.body?.content
+  if (!content || typeof content !== 'object' || Array.isArray(content)) {
+    return res.status(400).json({ error: 'content must be an object' })
+  }
+  if (JSON.stringify(content).length > 2_000_000) {
+    return res.status(400).json({ error: 'content too large' })
+  }
+  await prisma.siteSetting.upsert({
+    where: { key: 'siteContent' },
+    create: { key: 'siteContent', value: JSON.stringify(content) },
+    update: { value: JSON.stringify(content) }
+  })
+  res.json({ ok: true })
+})
+
 router.patch('/settings', async (req, res) => {
   const entries = Object.entries(req.body || {})
+  if (!entries.length) return res.status(400).json({ error: 'No settings provided' })
   for (const [key, value] of entries) {
+    if (typeof key !== 'string' || key.length > 64 || !/^[\w.-]+$/.test(key)) {
+      return res.status(400).json({ error: `Invalid setting key: ${key}` })
+    }
     await prisma.siteSetting.upsert({
       where: { key },
       create: { key, value: JSON.stringify(value) },

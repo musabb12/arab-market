@@ -344,14 +344,14 @@ export const defaultSiteData = {
 
   ai: {
     enabled: true,
-    name: 'Ciar Assistant',
-    welcome: 'Hello! I am your Ciar VIP shopping assistant. Ask me about products, orders, shipping or anything else.',
-    suggestions: ['Today\u2019s deals', 'Track my order', 'Help me find a gift'],
+    name: 'مساعد Ciar',
+    welcome: 'أهلاً بك! أنا مساعدك الذكي في Ciar VIP. اسألني عن المنتجات أو الطلبات أو الشحن أو أي شيء آخر.',
+    suggestions: ['عروض اليوم', 'تتبع طلبي', 'ساعدني باختيار هدية'],
     whatsappFallback: true,
     faqs: [
-      { id: 'f1', q: 'shipping delivery', a: 'Standard delivery takes 5-8 business days and is free over $99. Express delivery arrives in 2-3 days.' },
-      { id: 'f2', q: 'return refund', a: 'You can return most items within 30 days of delivery for a full refund. Start the return from your account page.' },
-      { id: 'f3', q: 'payment methods', a: 'We accept credit cards, PayPal, Apple Pay, Google Pay, Whish Money and cash on delivery where available.' }
+      { id: 'f1', q: 'شحن توصيل shipping delivery', a: 'التوصيل القياسي يستغرق 5-8 أيام عمل وهو مجاني للطلبات فوق 99$. التوصيل السريع يصل خلال 2-3 أيام عمل.' },
+      { id: 'f2', q: 'إرجاع استرداد return refund', a: 'يمكنك إرجاع معظم المنتجات خلال 30 يوماً من الاستلام لاسترداد كامل المبلغ. ابدأ الإرجاع من صفحة حسابك.' },
+      { id: 'f3', q: 'دفع دفعات payment methods', a: 'نقبل البطاقات البنكية وPayPal وApple Pay وGoogle Pay وWhish Money والدفع عند الاستلام حيثما يتوفر.' }
     ]
   },
 

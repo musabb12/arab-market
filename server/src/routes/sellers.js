@@ -7,7 +7,8 @@ import {
   serializeSeller,
   serializeProduct,
   requireRoles,
-  parseJson
+  parseJson,
+  generateSku
 } from '../middleware.js'
 
 const router = Router()
@@ -112,6 +113,7 @@ router.get('/me', authRequired, loadUser, async (req, res) => {
 
 const productSchema = z.object({
   name: z.string().min(2),
+  sku: z.string().max(40).optional(),
   brandId: z.string().optional(),
   categoryId: z.string().min(1),
   price: z.number().positive(),
@@ -140,6 +142,7 @@ router.post('/products', authRequired, loadUser, async (req, res) => {
 
   const product = await prisma.product.create({
     data: {
+      sku: d.sku || generateSku(),
       name: d.name,
       brandId: d.brandId || '',
       categoryId: d.categoryId,

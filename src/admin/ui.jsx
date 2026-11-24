@@ -69,9 +69,9 @@ export const inputClass = 'w-full border border-slate-300 rounded-xl px-3.5 py-2
 export function Field({ label, hint, children, className = '' }) {
   return (
     <label className={`block ${className}`}>
-      {label && <span className="block text-xs font-semibold text-slate-700 mb-1.5">{label}</span>}
+      {label && <span className="block text-[13px] font-bold text-midnight-800 mb-1.5">{label}</span>}
       {children}
-      {hint && <span className="block text-xs font-medium text-slate-600 mt-1">{hint}</span>}
+      {hint && <span className="block text-[11px] font-medium text-slate-500 mt-1">{hint}</span>}
     </label>
   )
 }
@@ -250,6 +250,7 @@ export function AdminEntityCard({
   image,
   imageAlt = '',
   gradient,
+  style,
   topBadges = [],
   title,
   subtitle,
@@ -265,7 +266,7 @@ export function AdminEntityCard({
       animate={{ opacity: 1, y: 0 }}
       className={`group flex flex-col bg-white rounded-2xl border border-slate-100 shadow-soft overflow-hidden hover:shadow-lift hover:-translate-y-0.5 transition-all duration-300 ${className}`}
     >
-      <div className="relative aspect-[5/4] overflow-hidden bg-slate-100">
+      <div className="relative aspect-[5/4] overflow-hidden bg-slate-100" style={style}>
         {image ? (
           <img
             src={image}

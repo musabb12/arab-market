@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useStore } from '../../context/StoreContext.jsx'
 import { SectionTitle, Card, Button, Modal, Field, TextInput, Toggle, Table, SearchInput, StatusBadge } from '../ui.jsx'
 import Icon from '../../components/Icons.jsx'
+import { api } from '../../api/client.js'
 import { formatDate } from '../../utils/helpers.js'
 
 export default function Coupons() {
@@ -19,29 +20,54 @@ export default function Coupons() {
   const openEdit = (c) => { setEditing(c); setForm(c); setOpen(true) }
   const openNew = () => { setEditing(null); setForm({ code: '', discount: 10, minOrder: 50, expires: '', status: 'active', used: 0, limit: 100 }); setOpen(true) }
 
-  const save = (e) => {
+  const upsertCoupon = (coupon) =>
+    updateSite((prev) => {
+      const list = prev.coupons || []
+      return { ...prev, coupons: list.some((c) => c.id === coupon.id) ? list.map((c) => (c.id === coupon.id ? coupon : c)) : [coupon, ...list] }
+    })
+  const dropCoupon = (id) => updateSite((prev) => ({ ...prev, coupons: (prev.coupons || []).filter((c) => c.id !== id) }))
+
+  const toPayload = () => ({
+    code: form.code.trim().toUpperCase(),
+    type: 'percent',
+    value: Number(form.discount),
+    minOrder: Number(form.minOrder) || 0,
+    limit: Number(form.limit) || 0,
+    status: form.status,
+    expiresAt: form.expires ? new Date(`${form.expires}T23:59:59`).toISOString() : null
+  })
+
+  const save = async (e) => {
     e.preventDefault()
-    const payload = { ...form, discount: Number(form.discount), minOrder: Number(form.minOrder), limit: Number(form.limit), code: form.code.toUpperCase() }
-    if (editing) {
-      updateSite((prev) => ({ ...prev, coupons: prev.coupons.map((c) => (c.id === editing.id ? { ...c, ...payload } : c)) }))
+    try {
+      const res = editing ? await api.adminUpdateCoupon(editing.id, toPayload()) : await api.adminCreateCoupon(toPayload())
+      upsertCoupon(res.coupon)
       toast(t('admin.common.saved'))
-    } else {
-      const id = `cp${Date.now().toString().slice(-5)}`
-      updateSite((prev) => ({ ...prev, coupons: [{ id, ...payload }, ...prev.coupons] }))
-      toast(t('admin.common.saved'))
+      setOpen(false)
+    } catch (err) {
+      toast(err.message || t('admin.common.save'), 'error')
     }
-    setOpen(false)
   }
 
-  const remove = (id) => {
-    updateSite((prev) => ({ ...prev, coupons: prev.coupons.filter((c) => c.id !== id) }))
-    toast(t('admin.common.delete'), 'info')
+  const remove = async (id) => {
+    try {
+      await api.adminDeleteCoupon(id)
+      dropCoupon(id)
+      toast(t('admin.common.delete'), 'info')
+    } catch (err) {
+      toast(err.message || 'Error', 'error')
+    }
   }
 
-  const toggleStatus = (c) => {
+  const toggleStatus = async (c) => {
     const next = c.status === 'active' ? 'inactive' : 'active'
-    updateSite((prev) => ({ ...prev, coupons: prev.coupons.map((x) => (x.id === c.id ? { ...x, status: next } : x)) }))
-    toast(t(`admin.common.${next}`))
+    try {
+      const res = await api.adminUpdateCoupon(c.id, { status: next })
+      upsertCoupon(res.coupon)
+      toast(t(`admin.common.${next}`))
+    } catch (err) {
+      toast(err.message || 'Error', 'error')
+    }
   }
 
   return (

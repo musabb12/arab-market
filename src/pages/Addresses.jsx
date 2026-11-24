@@ -2,12 +2,13 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHero, Breadcrumb } from '../components/Layout.jsx'
 import { useStore } from '../context/StoreContext.jsx'
-import { COUNTRIES } from '../utils/helpers.js'
+import { COUNTRY_LIST, countryLabel, findCountry } from '../data/countries.js'
+import CountrySelect from '../components/CountrySelect.jsx'
 import { AccountNav } from './Account.jsx'
 import Icon from '../components/Icons.jsx'
 
 export default function Addresses() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { toast } = useStore()
   const [addresses, setAddresses] = useState([
     {
@@ -67,9 +68,7 @@ export default function Addresses() {
                 <div><label className={label}>{t('checkout.city')}</label><input required value={form.city || ''} onChange={(e) => setForm({ ...form, city: e.target.value })} className={input} /></div>
                 <div><label className={label}>{t('checkout.zip')}</label><input required value={form.zip || ''} onChange={(e) => setForm({ ...form, zip: e.target.value })} className={input} /></div>
                 <div><label className={label}>{t('checkout.country')}</label>
-                  <select value={form.country || COUNTRIES[0]} onChange={(e) => setForm({ ...form, country: e.target.value })} className={input}>
-                    {COUNTRIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
+                  <CountrySelect value={form.country || COUNTRY_LIST[0].en} onChange={(e) => setForm({ ...form, country: e.target.value })} className={input} />
                 </div>
                 <div><label className={label}>{t('checkout.phone')}</label><input value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={input} /></div>
               </div>
@@ -94,7 +93,7 @@ export default function Addresses() {
                       {a.default && <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full">Default</span>}
                     </div>
                     <p className="text-sm font-semibold text-midnight-900">{a.firstName} {a.lastName}</p>
-                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">{a.line}<br />{a.city}, {a.country} {a.zip}</p>
+                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">{a.line}<br />{a.city}, {(() => { const c = findCountry(a.country); return c ? countryLabel(c, i18n.language) : a.country })()} {a.zip}</p>
                     <p className="text-sm text-slate-500 mt-1">{a.phone}</p>
                     <div className="flex gap-4 mt-4 pt-4 border-t border-slate-100">
                       <button onClick={() => startEdit(a)} className="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">

@@ -77,6 +77,11 @@ export default function CartDrawer() {
                             <Link to={`/product/${item.product.id}`} className="text-sm font-medium text-midnight-900 line-clamp-2 hover:text-brand-600 transition-colors">
                               {item.product.name}
                             </Link>
+                            {(item.product.selectedColor || item.product.selectedSize) && (
+                              <p className="text-[11px] text-slate-500 mt-0.5">
+                                {[item.product.selectedColor, item.product.selectedSize].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
                           </div>
                           <button onClick={() => removeFromCart(item.id)} className="p-1 text-slate-300 hover:text-red-600 transition-colors" aria-label="Remove">
                             <Icon name="trash" size={16} />
@@ -120,6 +125,7 @@ export default function CartDrawer() {
                     <span className="text-xl font-bold text-midnight-900">{formatPrice(cartSubtotal)}</span>
                   </div>
                   <button
+                    disabled={settings?.checkoutEnabled === false}
                     onClick={() => {
                       setCartOpen(false)
                       if (!user) {
@@ -128,10 +134,16 @@ export default function CartDrawer() {
                       }
                       navigate('/checkout')
                     }}
-                    className="w-full py-3.5 rounded-full bg-brand-600 text-white font-semibold hover:opacity-90 transition-opacity"
+                    className="w-full py-3.5 rounded-full bg-brand-600 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
                   >
                     {t('cart.checkout')}
                   </button>
+                  {settings?.checkoutEnabled === false && (
+                    <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-amber-600">
+                      <Icon name="info" size={13} />
+                      {t('common.ordersPaused')}
+                    </p>
+                  )}
                   <button onClick={() => { setCartOpen(false); navigate('/products') }} className="w-full py-3 mt-2 text-sm font-medium text-midnight-900 hover:text-brand-600 transition-colors">
                     {t('cart.continueShopping')}
                   </button>

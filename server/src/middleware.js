@@ -69,10 +69,22 @@ export function parseJson(value, fallback) {
   }
 }
 
+// Warehouse-facing serial: CV- + base36 timestamp/random suffix.
+export function generateSku() {
+  const stamp = Date.now().toString(36).toUpperCase().slice(-4)
+  const rand = Math.floor(Math.random() * 36 ** 2).toString(36).toUpperCase().padStart(2, '0')
+  return `CV-${stamp}${rand}`
+}
+
+export function productSku(p) {
+  return p.sku || `CV-${String(p.id).slice(-6).toUpperCase()}`
+}
+
 export function serializeProduct(p) {
   if (!p) return null
   return {
     id: p.id,
+    sku: productSku(p),
     name: p.name,
     brand: p.brandId,
     category: p.categoryId,

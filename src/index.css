@@ -315,6 +315,25 @@ html:not(.dark):not([data-theme='dark']) :is(
   color: #cbd5e1 !important;
 }
 
+/* Overlays/drawers: a dark backdrop (bg-midnight-900/60 etc.) sits ABOVE white
+   panels in the DOM, so the dark-surface rule above bleeds into white content
+   (modals, popups, drawers). Re-assert dark ink only for light containers that
+   are DESCENDANTS of a dark surface — sidebar nav inside the light page is
+   unaffected since its dark ancestor is the closest surface. */
+html:not(.dark):not([data-theme='dark']) :is(
+  .bg-midnight-700, .bg-midnight-800, [class~='bg-midnight-800/60'],
+  .bg-midnight-900, [class~='bg-midnight-900/20'], [class~='bg-midnight-900/40'],
+  [class~='bg-midnight-900/50'], [class~='bg-midnight-900/60'], [class~='bg-midnight-900/75'],
+  [class~='bg-midnight-900/80'], [class~='bg-midnight-900/85'], [class~='bg-midnight-900/90'],
+  .bg-midnight-950, [class~='bg-midnight-950/50'], [class~='bg-midnight-950/60'],
+  [class~='bg-midnight-950/70'], [class~='bg-midnight-950/90'], [class~='bg-midnight-950/95'],
+  .bg-slate-700, [class~='bg-slate-700/85'], .bg-slate-800, .bg-slate-900,
+  .bg-black, [class~='bg-black/50']
+) :is(.bg-white, [class~='bg-white/95'], [class~='bg-white/90'], .bg-slate-50, .bg-slate-100, .bg-brand-50, .bg-hero-mesh)
+:is(.text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700) {
+  color: #0f2137 !important;
+}
+
 /* Dark mode: muted text becomes bright (the dark-theme equivalent of black) */
 html.dark .text-slate-300,
 html.dark .text-slate-400,
@@ -333,4 +352,24 @@ html[data-theme='dark'] .dark\:text-slate-200,
 html[data-theme='dark'] .dark\:text-slate-300,
 html[data-theme='dark'] .dark\:text-slate-400 {
   color: #e2e8f0 !important;
+}
+
+/* Print: only the .print-area (warehouse pick ticket) is visible */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border-radius: 0;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
 }

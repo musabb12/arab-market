@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { PageHero, Breadcrumb } from '../components/Layout.jsx'
 import { useStore } from '../context/StoreContext.jsx'
-import { COUNTRIES } from '../utils/helpers.js'
+import { COUNTRY_LIST } from '../data/countries.js'
+import CountrySelect from '../components/CountrySelect.jsx'
 import { getBrand } from '../utils/helpers.js'
 import Icon from '../components/Icons.jsx'
 import PaymentBrand from '../components/PaymentBrand.jsx'
@@ -22,7 +23,7 @@ export default function Checkout() {
     city: '',
     state: '',
     zip: '',
-    country: COUNTRIES[0],
+    country: COUNTRY_LIST.find((c) => c.code === 'SA').en,
     phone: '',
     delivery: 'standard',
     payment: 'cod',
@@ -128,7 +129,7 @@ export default function Checkout() {
                   <div><label className={label}>{t('checkout.state')}</label><input value={form.state} onChange={set('state')} className={input} /></div>
                   <div><label className={label}>{t('checkout.zip')}</label><input value={form.zip} onChange={set('zip')} className={input} /></div>
                   <div><label className={label}>{t('checkout.country')}</label>
-                    <select value={form.country} onChange={set('country')} className={input}>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</select>
+                    <CountrySelect value={form.country} onChange={set('country')} className={input} />
                   </div>
                   <div className="sm:col-span-2"><label className={label}>{t('checkout.phone')}</label><input value={form.phone} onChange={set('phone')} className={input} /></div>
                 </div>
@@ -201,7 +202,7 @@ export default function Checkout() {
                   <Icon name="arrowRight" size={14} className="rotate-180" />
                   {t('checkout.backToCart')}
                 </button>
-                <button onClick={submit} disabled={!validPayment || submitting} className="px-8 py-3.5 rounded-full bg-brand-600 text-white font-semibold disabled:opacity-40 transition-all">
+                <button onClick={submit} disabled={!validPayment || submitting || settings?.checkoutEnabled === false} className="px-8 py-3.5 rounded-full bg-brand-600 text-white font-semibold disabled:opacity-40 transition-all">
                   {submitting ? '...' : t('checkout.placeOrder')}
                 </button>
               </div>

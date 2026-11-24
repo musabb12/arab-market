@@ -132,6 +132,13 @@ router.get('/sellers/:id', async (req, res) => {
   })
 })
 
+// Public storefront content (ads, hero slides, pages, texts, design...) —
+// published by admins via PATCH /api/admin/site-content.
+router.get('/site-content', async (_req, res) => {
+  const row = await prisma.siteSetting.findUnique({ where: { key: 'siteContent' } })
+  res.json({ content: row ? parseJson(row.value, {}) : null })
+})
+
 router.get('/coupons/:code', async (req, res) => {
   const coupon = await prisma.coupon.findUnique({
     where: { code: String(req.params.code).toUpperCase() }

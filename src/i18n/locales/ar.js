@@ -105,10 +105,16 @@ export default {
     tryDifferent: 'جرب كلمات مختلفة أو تصفح التصنيفات أدناه.',
     viewAll: 'عرض كل النتائج'
   },
+  maintenance: {
+    title: 'نعود إليكم قريباً',
+    text: 'نجري حالياً أعمال صيانة وتحسين على المتجر لنقدم لكم تجربة أفضل. شكراً لصبركم.'
+  },
   common: {
     rare: 'نادر',
     addToCart: 'أضف إلى السلة',
     buyNow: 'اشتر الآن',
+    ordersPaused: 'الطلبات متوقفة مؤقتاً',
+    optional: 'اختياري',
     outOfStock: 'نفدت الكمية',
     inStock: 'متوفر',
     lowStock: 'باقي {{count}} فقط في المخزون',
@@ -797,7 +803,16 @@ export default {
     trackOrder: 'تتبع طلبك',
     downloadInvoice: 'تحميل الفاتورة',
     items: 'المنتجات',
-    paid: 'تم استلام الدفع'
+    paid: 'تم استلام الدفع',
+    pending: 'قيد الانتظار'
+  },
+  paymentStatus: {
+    paid: 'مدفوع',
+    pending: 'قيد الانتظار'
+  },
+  paymentMethod: {
+    cod: 'الدفع عند الاستلام',
+    card: 'بطاقة ائتمان'
   },
   wishlist: {
     title: 'قائمة المفضلة',
@@ -849,6 +864,31 @@ export default {
     gateUnlock: 'سجّل للتسوق',
     emailTaken: 'هذا البريد مسجّل مسبقا',
     invalidDetails: 'تحقق من البيانات: الاسم حرفان على الأقل، بريد صحيح، وكلمة مرور من 6 أحرف أو أكثر',
+    personalInfo: 'المعلومات الشخصية',
+    security: 'الأمان',
+    preferences: 'التفضيلات',
+    phone: 'رقم الهاتف',
+    country: 'الدولة',
+    selectCountry: 'اختر الدولة',
+    birthdate: 'تاريخ الميلاد',
+    showPassword: 'إظهار كلمة المرور',
+    pwWeak: 'ضعيفة',
+    pwFair: 'مقبولة',
+    pwGood: 'جيدة',
+    pwStrong: 'قوية',
+    typeShopper: 'متسوق',
+    typeShopperHint: 'تصفح واشترِ من المتجر',
+    typeSeller: 'بائع',
+    typeSellerHint: 'اعرض منتجاتك للبيع',
+    newsletterOptIn: 'أرغب باستقبال العروض والتحديثات على بريدي',
+    agreePrefix: 'أوافق على',
+    termsLink: 'شروط الخدمة',
+    andWord: 'و',
+    privacyLink: 'سياسة الخصوصية',
+    perkShipping: 'شحن مجاني للأعضاء',
+    perkReturns: 'إرجاع مجاني 30 يوماً',
+    perkOffers: 'عروض حصرية للأعضاء',
+    perkAssistant: 'مساعد تسوق ذكي',
     invalidCredentials: 'البريد أو كلمة المرور غير صحيحة',
     passwordMismatch: 'كلمتا المرور غير متطابقتين',
     serverOffline: 'خادم تسجيل الدخول غير متصل. شغّل الخادم ثم حاول مرة أخرى.'
@@ -951,6 +991,33 @@ export default {
       length: 'الطول',
       height: 'القامة'
     }
+  },
+  invoice: {
+    taxInvoice: 'فاتورة ضريبية',
+    invoiceNo: 'رقم الفاتورة',
+    date: 'التاريخ',
+    billTo: 'الفوترة إلى',
+    shipTo: 'الشحن إلى',
+    paymentStatus: 'حالة الدفع',
+    method: 'طريقة الدفع',
+    estimatedDelivery: 'التوصيل المتوقع',
+    items: 'المنتجات',
+    item: 'المنتج',
+    modelNo: 'رقم الموديل',
+    sku: 'الرقم التسلسلي',
+    variant: 'المتغير',
+    qty: 'الكمية',
+    price: 'السعر',
+    total: 'الإجمالي',
+    subtotal: 'المجموع الفرعي',
+    shipping: 'الشحن',
+    tax: 'الضريبة',
+    discount: 'الخصم',
+    thankYou: 'شكراً لك لتسوقك معنا. نقدر ثقتك في Ciar VIP.',
+    terms: 'شروط وأحكام البيع: جميع المنتجات أصلية 100%. الإرجاع خلال 14 يوماً من الاستلام في حالتها الأصلية. الأسعار تشمل الضريبة المضافة حسب التشريعات المحلية.',
+    print: 'طباعة الفاتورة',
+    download: 'تنزيل PDF',
+    share: 'مشاركة'
   },
   footer: {
     about: 'عن Ciar VIP',

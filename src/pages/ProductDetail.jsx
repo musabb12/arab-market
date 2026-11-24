@@ -342,7 +342,7 @@ export default function ProductDetail() {
               </div>
               <button
                 onClick={add}
-                disabled={product.stock <= 0}
+                disabled={product.stock <= 0 || settings?.checkoutEnabled === false}
                 className="flex-1 min-w-[180px] px-8 py-4 rounded-full bg-brand-600 text-white font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
                 <Icon name="cart" size={18} />
@@ -350,14 +350,21 @@ export default function ProductDetail() {
               </button>
               <button
                 onClick={() => { add(); navigate('/checkout') }}
-                disabled={product.stock <= 0}
+                disabled={product.stock <= 0 || settings?.checkoutEnabled === false}
                 className="px-8 py-4 rounded-full bg-midnight-900 text-white font-semibold hover:bg-brand-600 transition-colors disabled:opacity-50"
               >
                 {t('common.buyNow')}
               </button>
             </div>
+            {settings?.checkoutEnabled === false && (
+              <p className="mb-6 -mt-4 flex items-center gap-2 text-sm font-medium text-amber-600">
+                <Icon name="info" size={15} />
+                {t('common.ordersPaused')}
+              </p>
+            )}
 
             <div className="flex items-center gap-3 mb-8">
+              {settings?.allowWishlist !== false && (
               <button
                 onClick={() => toggleWishlist(product)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-sm font-medium transition-colors ${inWishlist ? 'border-red-200 bg-red-50 text-red-600' : 'border-slate-200 text-slate-600 hover:border-red-300 hover:text-red-600'}`}
@@ -365,6 +372,8 @@ export default function ProductDetail() {
                 <Icon name="heart" size={16} className={inWishlist ? 'fill-current' : ''} />
                 {inWishlist ? t('common.removeWishlist') : t('common.wishlist')}
               </button>
+              )}
+              {settings?.allowCompare !== false && (
               <button
                 onClick={() => toggleCompare(product)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-sm font-medium transition-colors ${inCompare ? 'border-brand-200 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:border-brand-300 hover:text-brand-600'}`}
@@ -372,6 +381,7 @@ export default function ProductDetail() {
                 <Icon name="compare" size={16} />
                 {t('compare.title')}
               </button>
+              )}
               <button
                 onClick={() => navigator.clipboard?.writeText(window.location.href)}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-200 text-sm font-medium text-slate-600 hover:border-slate-400 transition-colors"

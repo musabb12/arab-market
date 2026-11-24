@@ -105,10 +105,16 @@ export default {
     tryDifferent: 'Try different keywords or browse categories below.',
     viewAll: 'View all results'
   },
+  maintenance: {
+    title: 'We’ll be back soon',
+    text: 'We are currently performing maintenance to bring you a better experience. Thank you for your patience.'
+  },
   common: {
     rare: 'Rare',
     addToCart: 'Add to Cart',
     buyNow: 'Buy Now',
+    ordersPaused: 'Ordering is temporarily paused',
+    optional: 'optional',
     outOfStock: 'Out of Stock',
     inStock: 'In Stock',
     lowStock: 'Only {{count}} left in stock',
@@ -584,7 +590,16 @@ export default {
     trackOrder: 'Track Your Order',
     downloadInvoice: 'Download Invoice',
     items: 'Items',
-    paid: 'Payment Received'
+    paid: 'Payment Received',
+    pending: 'Pending'
+  },
+  paymentStatus: {
+    paid: 'Paid',
+    pending: 'Pending'
+  },
+  paymentMethod: {
+    cod: 'Cash on Delivery',
+    card: 'Credit / Debit Card'
   },
   wishlist: {
     title: 'My Wishlist',
@@ -636,6 +651,31 @@ export default {
     gateUnlock: 'Sign in to shop',
     emailTaken: 'This email is already registered',
     invalidDetails: 'Please check your details: name of at least 2 characters, a valid email, and a password of 6+ characters',
+    personalInfo: 'Personal information',
+    security: 'Security',
+    preferences: 'Preferences',
+    phone: 'Phone number',
+    country: 'Country',
+    selectCountry: 'Select country',
+    birthdate: 'Date of birth',
+    showPassword: 'Show password',
+    pwWeak: 'Weak',
+    pwFair: 'Fair',
+    pwGood: 'Good',
+    pwStrong: 'Strong',
+    typeShopper: 'Shopper',
+    typeShopperHint: 'Browse and buy from the store',
+    typeSeller: 'Seller',
+    typeSellerHint: 'List your products for sale',
+    newsletterOptIn: 'Send me offers and updates by email',
+    agreePrefix: 'I agree to the',
+    termsLink: 'Terms of Service',
+    andWord: 'and',
+    privacyLink: 'Privacy Policy',
+    perkShipping: 'Free member shipping',
+    perkReturns: 'Free 30-day returns',
+    perkOffers: 'Members-only offers',
+    perkAssistant: 'Smart shopping assistant',
     invalidCredentials: 'Invalid email or password',
     passwordMismatch: 'Passwords do not match',
     serverOffline: 'The login server is offline. Start the API server and try again.'
@@ -739,6 +779,33 @@ export default {
       height: 'Height'
     }
   },
+  invoice: {
+    taxInvoice: 'Tax Invoice',
+    invoiceNo: 'Invoice No.',
+    date: 'Date',
+    billTo: 'Bill To',
+    shipTo: 'Ship To',
+    paymentStatus: 'Payment Status',
+    method: 'Method',
+    estimatedDelivery: 'Estimated Delivery',
+    items: 'Items',
+    item: 'Item',
+    modelNo: 'Model No.',
+    sku: 'SKU',
+    variant: 'Variant',
+    qty: 'Qty',
+    price: 'Price',
+    total: 'Total',
+    subtotal: 'Subtotal',
+    shipping: 'Shipping',
+    tax: 'Tax',
+    discount: 'Discount',
+    thankYou: 'Thank you for shopping with us. We appreciate your trust in Ciar VIP.',
+    terms: 'Terms of Sale: All products are 100% authentic. Returns accepted within 14 days of receipt in original condition. Prices include applicable taxes as per local regulations.',
+    print: 'Print Invoice',
+    download: 'Download PDF',
+    share: 'Share'
+  },
   footer: {
     about: 'About Ciar VIP',
     aboutText: 'Ciar VIP is a global premium marketplace connecting shoppers with world-class brands across 200+ countries.',
@@ -749,6 +816,7 @@ export default {
     returns: 'Returns & Refunds',
     shippingInfo: 'Shipping Information',
     paymentMethods: 'Payment Methods',
+    contactUs: 'Contact Us',
     contactUs: 'Contact Us',
     myAccount: 'My Account',
     signIn: 'Sign In',

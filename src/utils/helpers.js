@@ -40,3 +40,12 @@ export const COUNTRIES = [
   'France', 'Spain', 'Italy', 'Japan', 'China', 'India', 'Brazil', 'Turkey', 'Russia',
   'Canada', 'Australia', 'Mexico', 'Egypt', 'Morocco', 'South Korea', 'Singapore'
 ]
+
+// Warehouse-facing serial number. Matches the server's productSku fallback:
+// explicit sku when set, otherwise a stable CV-{id tail} derived code.
+export function skuFor(product) {
+  if (!product) return '—'
+  if (product.sku) return product.sku
+  const tail = String(product.id || '').slice(-6).toUpperCase()
+  return tail ? `CV-${tail}` : '—'
+}

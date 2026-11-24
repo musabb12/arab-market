@@ -4,10 +4,22 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../context/StoreContext.jsx'
 import Icon from './Icons.jsx'
 
+// An ad is visible when enabled and inside its optional schedule window.
+export function adActive(ad, now = Date.now()) {
+  if (ad.enabled === false) return false
+  if (ad.startsAt && new Date(ad.startsAt).getTime() > now) return false
+  if (ad.endsAt && new Date(ad.endsAt).getTime() < now) return false
+  return true
+}
+
 function AdCard({ ad, compact = false }) {
+  const { trackAdClick } = useStore()
   return (
     <Link
       to={ad.link || '/products'}
+      target={ad.newTab ? '_blank' : undefined}
+      rel={ad.newTab ? 'noopener noreferrer' : undefined}
+      onClick={() => trackAdClick?.(ad.id)}
       className={`group relative block overflow-hidden rounded-2xl ${compact ? 'h-44 md:h-56' : 'h-52 md:h-72'}`}
       style={ad.bgColor && !ad.image ? { background: ad.bgColor } : undefined}
     >
@@ -35,7 +47,7 @@ function AdCard({ ad, compact = false }) {
 
 export function AdSlot({ position, compact }) {
   const { siteData } = useStore()
-  const ads = (siteData.ads || []).filter((a) => a.enabled !== false && a.position === position)
+  const ads = (siteData.ads || []).filter((a) => adActive(a) && a.position === position)
   if (!ads.length) return null
   return (
     <div className={`grid gap-4 ${ads.length > 1 ? 'md:grid-cols-2' : ''}`}>
@@ -45,13 +57,14 @@ export function AdSlot({ position, compact }) {
 }
 
 export function AdPopup() {
-  const { siteData } = useStore()
-  const ad = (siteData.ads || []).find((a) => a.enabled !== false && a.position === 'popup')
+  const { siteData, trackAdClick } = useStore()
+  const ad = (siteData.ads || []).find((a) => adActive(a) && a.position === 'popup')
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
     if (!ad) return
-    if (sessionStorage.getItem('ciar_ad_popup_seen')) return
+    const oncePerSession = ad.showOnce !== false
+    if (oncePerSession && sessionStorage.getItem('ciar_ad_popup_seen')) return
     const id = setTimeout(() => {
       setOpen(true)
       sessionStorage.setItem('ciar_ad_popup_seen', '1')
@@ -90,7 +103,9 @@ export function AdPopup() {
               {ad.subtitle && <p className="mt-2 text-sm text-slate-500 leading-relaxed">{ad.subtitle}</p>}
               <Link
                 to={ad.link || '/products'}
-                onClick={() => setOpen(false)}
+                target={ad.newTab ? '_blank' : undefined}
+                rel={ad.newTab ? 'noopener noreferrer' : undefined}
+                onClick={() => { trackAdClick?.(ad.id); setOpen(false) }}
                 className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-600 px-7 py-3 text-sm font-bold text-white hover:bg-brand-700 transition-colors"
               >
                 {ad.cta || ad.title}

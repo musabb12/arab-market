@@ -108,7 +108,13 @@ export const api = {
   adminOrders: () => request('/admin/orders'),
   adminUpdateOrder: (id, body) => request(`/admin/orders/${id}`, { method: 'PATCH', body }),
   adminUsers: () => request('/admin/users'),
-  coupon: (code) => request(`/coupons/${encodeURIComponent(code)}`)
+  coupon: (code) => request(`/coupons/${encodeURIComponent(code)}`),
+  adminCoupons: () => request('/admin/coupons'),
+  adminCreateCoupon: (body) => request('/admin/coupons', { method: 'POST', body }),
+  adminUpdateCoupon: (id, body) => request(`/admin/coupons/${id}`, { method: 'PATCH', body }),
+  adminDeleteCoupon: (id) => request(`/admin/coupons/${id}`, { method: 'DELETE' }),
+  siteContent: () => request('/site-content'),
+  adminSaveSiteContent: (content) => request('/admin/site-content', { method: 'PATCH', body: { content } })
 }
 
 export default api

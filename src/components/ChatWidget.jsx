@@ -49,9 +49,23 @@ export default function ChatWidget() {
   const enabled = ai.enabled !== false
   const name = ai.name || t('chat.assistantName')
   const whatsappUrl = ai.whatsappFallback !== false ? getWhatsAppUrl(settings) : ''
-  const suggestions = (ai.suggestions || []).filter(Boolean).slice(0, 4)
+  const suggestions = ai.showSuggestions !== false ? (ai.suggestions || []).filter(Boolean).slice(0, 4) : []
+  const pos = ai.position === 'start'
+    ? { fab: 'start-4 md:start-6', panel: 'start-3 md:start-6' }
+    : { fab: 'end-4 md:end-6', panel: 'end-3 md:end-6' }
 
   useEffect(() => () => timersRef.current.forEach(clearTimeout), [])
+
+  useEffect(() => {
+    const delay = Number(ai.autoOpenDelay)
+    if (!enabled || !delay || delay <= 0 || open) return
+    if (sessionStorage.getItem('ciar_chat_autoopened')) return
+    const id = setTimeout(() => {
+      setOpen(true)
+      sessionStorage.setItem('ciar_chat_autoopened', '1')
+    }, delay * 1000)
+    return () => clearTimeout(id)
+  }, [ai.autoOpenDelay, enabled, open])
 
   useEffect(() => {
     if (open && messages.length === 0) {
@@ -148,7 +162,7 @@ export default function ChatWidget() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={name}
-        className="fixed z-40 bottom-[4.9rem] md:bottom-6 end-4 md:end-6 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand-600 text-white shadow-lift hover:scale-105 active:scale-95 transition-transform"
+        className={`fixed z-40 bottom-[4.9rem] md:bottom-6 ${pos.fab} flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand-600 text-white shadow-lift hover:scale-105 active:scale-95 transition-transform`}
       >
         <Icon name={open ? 'close' : 'chat'} size={22} />
         {!open && <span className="absolute -top-0.5 -end-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white" />}
@@ -161,7 +175,7 @@ export default function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.22 }}
-            className="fixed z-40 bottom-[9.4rem] md:bottom-24 end-3 md:end-6 w-[min(22.5rem,calc(100vw-1.5rem))] rounded-3xl bg-white dark:bg-midnight-900 border border-slate-100 dark:border-white/10 shadow-lift overflow-hidden flex flex-col"
+            className={`fixed z-40 bottom-[9.4rem] md:bottom-24 ${pos.panel} w-[min(22.5rem,calc(100vw-1.5rem))] rounded-3xl bg-white dark:bg-midnight-900 border border-slate-100 dark:border-white/10 shadow-lift overflow-hidden flex flex-col`}
             dir={i18n.dir()}
           >
             <div className="flex items-center gap-3 bg-midnight-900 px-4 py-3.5">

@@ -9,6 +9,9 @@ import Toasts from './components/Toasts.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import ChatWidget from './components/ChatWidget.jsx'
 import WhatsAppFloat from './components/WhatsAppFloat.jsx'
+import Icon from './components/Icons.jsx'
+import { useTranslation } from 'react-i18next'
+import { useStore } from './context/StoreContext.jsx'
 
 import Home from './pages/Home.jsx'
 import CategoriesHub from './pages/CategoriesHub.jsx'
@@ -51,6 +54,7 @@ import Dashboard from './admin/tabs/Dashboard.jsx'
 import Analytics from './admin/tabs/Analytics.jsx'
 import ProductsTab from './admin/tabs/Products.jsx'
 import CategoriesTab from './admin/tabs/Categories.jsx'
+import InventoryTab from './admin/tabs/Inventory.jsx'
 import BrandsTab from './admin/tabs/Brands.jsx'
 import ReviewsTab from './admin/tabs/Reviews.jsx'
 import OrdersTab from './admin/tabs/Orders.jsx'
@@ -76,7 +80,23 @@ import NotificationsTab from './admin/tabs/Notifications.jsx'
 import AdminUsersTab from './admin/tabs/AdminUsers.jsx'
 import SystemSettingsTab from './admin/tabs/SystemSettings.jsx'
 
+function MaintenanceScreen() {
+  const { t } = useTranslation()
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-midnight-950 px-6 text-center text-white">
+      <span className="mb-8 flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-600 shadow-glow">
+        <Icon name="settings" size={36} />
+      </span>
+      <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.3em] text-brand-400">Ciar VIP</p>
+      <h1 className="font-display text-4xl md:text-5xl font-semibold mb-4">{t('maintenance.title')}</h1>
+      <p className="max-w-md text-sm leading-relaxed text-slate-300">{t('maintenance.text')}</p>
+    </div>
+  )
+}
+
 function StorefrontLayout() {
+  const { siteData } = useStore()
+  if (siteData?.settings?.maintenanceMode) return <MaintenanceScreen />
   return (
     <Layout>
       <ScrollToTop />
@@ -87,8 +107,8 @@ function StorefrontLayout() {
       <Footer />
       <MobileBottomNav />
       <CartDrawer />
-      <ChatWidget />
-      <WhatsAppFloat />
+      {siteData?.settings?.chatEnabled !== false && <ChatWidget />}
+      {siteData?.settings?.whatsappEnabled !== false && <WhatsAppFloat />}
       <Toasts />
     </Layout>
   )
@@ -108,6 +128,7 @@ export default function App() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="products" element={<ProductsTab />} />
         <Route path="categories" element={<CategoriesTab />} />
+        <Route path="inventory" element={<InventoryTab />} />
         <Route path="brands" element={<BrandsTab />} />
         <Route path="reviews" element={<ReviewsTab />} />
         <Route path="orders" element={<OrdersTab />} />

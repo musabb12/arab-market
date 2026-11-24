@@ -24,7 +24,7 @@ const BADGE_PRIORITY = ['rare', 'newArrival', 'bestSeller', 'luxury']
 
 export default function ProductCard({ product, index = 0 }) {
   const { t } = useTranslation()
-  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, formatPrice } = useStore()
+  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, formatPrice, settings } = useStore()
   const brand = getBrand(product.brand)
   const inWishlist = isInWishlist(product.id)
   const inCompare = isInCompare(product.id)
@@ -72,6 +72,7 @@ export default function ProductCard({ product, index = 0 }) {
         </div>
 
         <div className="absolute top-2 end-2 flex flex-col gap-1.5">
+          {settings?.allowWishlist !== false && (
           <button
             onClick={() => toggleWishlist(product)}
             className={`flex h-8 w-8 items-center justify-center rounded-full shadow-sm transition-colors ${inWishlist ? 'bg-red-600 text-white' : 'bg-white/95 text-midnight-900 hover:text-red-600'}`}
@@ -79,6 +80,8 @@ export default function ProductCard({ product, index = 0 }) {
           >
             <Icon name="heart" size={15} className={inWishlist ? 'fill-current' : ''} strokeWidth={inWishlist ? 0 : 1.8} />
           </button>
+          )}
+          {settings?.allowCompare !== false && (
           <button
             onClick={() => toggleCompare(product)}
             className={`hidden md:flex h-8 w-8 items-center justify-center rounded-full shadow-sm transition-all opacity-0 group-hover:opacity-100 ${inCompare ? 'bg-brand-600 text-white opacity-100' : 'bg-white/95 text-midnight-900 hover:text-brand-600'}`}
@@ -86,6 +89,7 @@ export default function ProductCard({ product, index = 0 }) {
           >
             <Icon name="compare" size={15} />
           </button>
+          )}
         </div>
 
         <button

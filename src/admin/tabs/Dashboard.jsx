@@ -336,6 +336,32 @@ export default function Dashboard() {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   }).format(new Date())
 
+  // AI signals surfaced on the main dashboard — mirrors the AI hub's logic.
+  const aiSignals = useMemo(() => {
+    const avg = orders.length ? orders.reduce((s, o) => s + (o.total || 0), 0) / orders.length : 0
+    const risky = orders.filter((o) => (o.total || 0) > Math.max(2000, avg * 3)).length
+    const sold = {}
+    for (const o of orders) {
+      if (o.status === 'cancelled') continue
+      for (const it of o.items || []) {
+        const pid = it.product?.id || it.id
+        if (pid) sold[pid] = (sold[pid] || 0) + (it.qty || 1)
+      }
+    }
+    const stockout = products.filter((p) => {
+      const rate = (sold[p.id] || 0) / 30
+      const daysLeft = rate > 0 ? Math.floor((p.stock || 0) / rate) : Infinity
+      return (p.stock || 0) === 0 || daysLeft <= 7
+    }).length
+    return { risky, stockout, pending: pendingReviews + openTickets }
+  }, [orders, products, pendingReviews, openTickets])
+
+  const aiChips = [
+    { icon: 'shield', count: aiSignals.risky, label: t('admin.dashboard.aiRisky'), cls: 'bg-red-500/15 text-red-300' },
+    { icon: 'box', count: aiSignals.stockout, label: t('admin.dashboard.aiStockout'), cls: 'bg-amber-500/15 text-amber-300' },
+    { icon: 'chat', count: aiSignals.pending, label: t('admin.dashboard.aiPending'), cls: 'bg-sky-500/15 text-sky-300' }
+  ]
+
   return (
     <div>
       <SectionTitle
@@ -385,6 +411,31 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
         {kpis.map((s) => <KpiCard key={s.label} {...s} />)}
       </div>
+
+      {/* AI insights strip — links the AI hub to the main dashboard */}
+      <Link to="/admin/ai" className="group block mb-6">
+        <div className="relative overflow-hidden rounded-2xl bg-midnight-900 px-5 py-4 transition-all hover:shadow-lift">
+          <div className="absolute -top-10 -end-10 h-32 w-32 rounded-full bg-brand-600/25 blur-3xl" />
+          <div className="relative flex flex-wrap items-center gap-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-glow">
+              <Icon name="sparkle" size={18} className="text-white" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-white">{t('admin.dashboard.aiTitle')}</p>
+              <p className="text-[11px] text-slate-400">{t('admin.dashboard.aiSub')}</p>
+            </div>
+            <div className="ms-auto flex flex-wrap items-center gap-2">
+              {aiChips.map((c) => (
+                <span key={c.label} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${c.cls}`}>
+                  <Icon name={c.icon} size={13} />
+                  {c.count} {c.label}
+                </span>
+              ))}
+              <Icon name="chevronLeft" size={16} className="text-slate-400 transition-transform group-hover:-translate-x-1 rtl:rotate-180" />
+            </div>
+          </div>
+        </div>
+      </Link>
 
       {/* Revenue + status donut */}
       <div className="grid lg:grid-cols-3 gap-6 mb-6">

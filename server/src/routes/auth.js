@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
+import { createHash, randomBytes } from 'crypto'
 import { prisma } from '../prisma.js'
 import { signToken, serializeUser, authRequired, loadUser } from '../middleware.js'
 
@@ -70,12 +71,60 @@ router.patch('/me', authRequired, loadUser, async (req, res) => {
   res.json({ user: serializeUser(user) })
 })
 
+const RESET_TTL_MS = 60 * 60 * 1000
+
 router.post('/forgot-password', async (req, res) => {
-  // Production: send email with reset token. For now acknowledge request.
-  res.json({
+  const generic = {
     ok: true,
     message: 'If an account exists for that email, reset instructions will be sent.'
+  }
+  const email = String(req.body.email || '').toLowerCase().trim()
+  if (!email) return res.json(generic)
+
+  const user = await prisma.user.findUnique({ where: { email } })
+  if (!user) return res.json(generic)
+
+  // Invalidate previous tokens, then issue a single-use hashed token.
+  await prisma.passwordResetToken.updateMany({
+    where: { userId: user.id, usedAt: null },
+    data: { usedAt: new Date() }
   })
+  const token = randomBytes(32).toString('hex')
+  const tokenHash = createHash('sha256').update(token).digest('hex')
+  await prisma.passwordResetToken.create({
+    data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + RESET_TTL_MS) }
+  })
+
+  // No mailer is configured — expose the link in non-production only.
+  const out = { ...generic }
+  if (process.env.NODE_ENV !== 'production') {
+    out.devResetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password?token=${token}`
+  }
+  res.json(out)
+})
+
+router.post('/reset-password', async (req, res) => {
+  const token = String(req.body.token || '')
+  const password = String(req.body.password || '')
+  if (!token || password.length < 6) {
+    return res.status(400).json({ error: 'Reset link is invalid or expired' })
+  }
+  const tokenHash = createHash('sha256').update(token).digest('hex')
+  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash } })
+  if (!record || record.usedAt || record.expiresAt < new Date()) {
+    return res.status(400).json({ error: 'Reset link is invalid or expired' })
+  }
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: { passwordHash: await bcrypt.hash(password, 10) }
+    }),
+    prisma.passwordResetToken.update({
+      where: { id: record.id },
+      data: { usedAt: new Date() }
+    })
+  ])
+  res.json({ ok: true })
 })
 
 export default router
