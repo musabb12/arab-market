@@ -191,11 +191,13 @@ export default function ProductDetail() {
               onClick={async () => {
                 try { await navigator.clipboard.writeText(skuFor(product)); toast(t('common.copied', { defaultValue: 'Copied!' })) } catch { /* noop */ }
               }}
-              className="group mb-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-slate-200 px-3 py-1 text-[11px] text-slate-400 hover:border-brand-300 hover:text-brand-600 transition-colors"
+              className="group mb-4 inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-1.5 text-xs text-midnight-800 hover:border-brand-400 hover:bg-brand-50 transition-colors"
               title={t('common.copy', { defaultValue: 'Copy' })}
             >
-              <span className="font-mono font-semibold" dir="ltr">{t('invoice.sku')}: {skuFor(product)}</span>
-              <Icon name="copy" size={11} />
+              <Icon name="tag" size={13} className="text-brand-600" />
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('invoice.sku')}</span>
+              <span className="font-mono font-bold" dir="ltr">{skuFor(product)}</span>
+              <Icon name="copy" size={12} className="text-slate-400 group-hover:text-brand-600 transition-colors" />
             </button>
 
             <div className="flex items-center gap-3 mb-4">

@@ -82,7 +82,7 @@ export default function CartDrawer() {
                                 {[item.product.selectedColor, item.product.selectedSize].filter(Boolean).join(' · ')}
                               </p>
                             )}
-                            <p className="text-[10px] font-mono text-slate-400 mt-0.5" dir="ltr">{t('invoice.sku')}: {skuFor(item.product)}</p>
+                            <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700" dir="ltr" title={t('invoice.sku')}>#{skuFor(item.product)}</span>
                           </div>
                           <button onClick={() => removeFromCart(item.id)} className="p-1 text-slate-300 hover:text-red-600 transition-colors" aria-label="Remove">
                             <Icon name="trash" size={16} />

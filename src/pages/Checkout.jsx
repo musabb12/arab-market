@@ -225,7 +225,7 @@ export default function Checkout() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-brand-600">{t(`brands.${item.product.brand}`, { defaultValue: getBrand(item.product.brand).name })}</p>
                   <p className="text-sm font-medium text-midnight-900 line-clamp-1">{item.product.name}</p>
-                  <p className="text-[10px] font-mono text-slate-400" dir="ltr">{t('invoice.sku')}: {skuFor(item.product)}</p>
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700" dir="ltr" title={t('invoice.sku')}>#{skuFor(item.product)}</span>
                 </div>
                 <span className="text-sm font-semibold text-midnight-900">{formatPrice(item.product.price * item.qty)}</span>
               </div>

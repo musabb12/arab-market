@@ -76,7 +76,7 @@ export default function CartPage() {
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold tracking-wide text-brand-600">{t(`brands.${item.product.brand}`, { defaultValue: getBrand(item.product.brand).name })}</p>
                       <Link to={`/product/${item.product.id}`} className="text-sm font-medium text-midnight-900 line-clamp-2 hover:text-brand-600 transition-colors">{item.product.name}</Link>
-                      <p className="text-[10px] font-mono text-slate-400 mt-0.5" dir="ltr">{t('invoice.sku')}: {skuFor(item.product)}</p>
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700" dir="ltr" title={t('invoice.sku')}>#{skuFor(item.product)}</span>
                       <p className="text-xs text-slate-400 mt-1">{t('common.inStock')}</p>
                     </div>
                   </div>
