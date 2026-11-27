@@ -55,7 +55,6 @@ export default function OrderConfirmation() {
   const country = findCountry(addr.country)
   const countryName = country ? countryLabel(country, i18n.language) : addr.country
   const storeName = `${settings?.siteName || 'Ciar'} ${settings?.siteSuffix || 'VIP'}`
-  const logoLetter = settings?.logoText || 'C'
   const brandColor = settings?.brandColor || '#e04418'
   const accentColor = settings?.accentColor || '#0f2137'
 
@@ -75,22 +74,12 @@ export default function OrderConfirmation() {
 
         {/* Header */}
         <div className="px-5 pt-6 pb-4 text-center border-b-2" style={{ borderColor: accentColor }}>
-          <div className="flex items-center justify-center gap-3">
-            <div
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-white font-display text-xl font-bold"
-              style={{ background: `linear-gradient(135deg, ${brandColor}, ${accentColor})` }}
-            >
-              {logoLetter}
-            </div>
-            <div className="text-start">
-              <h1 className="font-display text-lg font-bold leading-tight" style={{ color: accentColor }}>{storeName}</h1>
-              {(settings?.phone || settings?.email) && (
-                <p className="text-[9px] text-slate-400 leading-tight" dir="ltr">
-                  {[settings?.phone, settings?.email].filter(Boolean).join(' · ')}
-                </p>
-              )}
-            </div>
-          </div>
+          <h1 className="font-display text-xl font-bold tracking-tight" style={{ color: accentColor }}>{storeName}</h1>
+          {(settings?.phone || settings?.email) && (
+            <p className="mt-1 text-[9px] text-slate-400" dir="ltr">
+              {[settings?.phone, settings?.email].filter(Boolean).join(' · ')}
+            </p>
+          )}
           <p className="mt-3 text-[13px] font-bold uppercase tracking-[0.18em] text-midnight-900">{t('invoice.taxInvoice')}</p>
         </div>
 
