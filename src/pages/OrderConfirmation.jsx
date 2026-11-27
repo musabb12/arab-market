@@ -7,7 +7,7 @@ import { getBrand, formatDate, skuFor } from '../utils/helpers.js'
 import Icon from '../components/Icons.jsx'
 import { findCountry, countryLabel } from '../data/countries.js'
 
-// Compact official receipt — half A4 width, dashed separators, store branding.
+// Formal half-A4 invoice — elegant bordered layout with all order data + SKUs.
 export default function OrderConfirmation() {
   const { t, i18n } = useTranslation()
   const { orders, formatPrice, clearCart, settings } = useStore()
@@ -53,6 +53,7 @@ export default function OrderConfirmation() {
   const deliveryDate = new Date(Date.now() + (order.delivery === 'express' ? 3 : 7) * 86400000)
   const addr = order.address || {}
   const country = findCountry(addr.country)
+  const countryName = country ? countryLabel(country, i18n.language) : addr.country
   const storeName = `${settings?.siteName || 'Ciar'} ${settings?.siteSuffix || 'VIP'}`
   const logoLetter = settings?.logoText || 'C'
   const brandColor = settings?.brandColor || '#e04418'
@@ -64,107 +65,120 @@ export default function OrderConfirmation() {
   const discount = order.discount || 0
   const total = order.total || subtotal + shipping + tax - discount
 
-  const dash = 'border-t border-dashed border-slate-300'
+  const cell = 'border border-slate-200 px-2 py-1.5 align-top'
+  const lbl = 'text-[9px] font-bold uppercase tracking-widest text-slate-400'
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 px-4 print:bg-white print:py-2 print:px-0 print-area">
-      {/* Receipt — half A4 width */}
-      <div className="mx-auto w-full max-w-md bg-white shadow-soft print:shadow-none print:border-0" style={{ fontFamily: 'inherit' }}>
+      {/* Invoice — half A4 (~10.5cm) */}
+      <div className="mx-auto w-full max-w-[10.5cm] bg-white shadow-soft print:shadow-none border border-slate-200 print:border-0">
 
-        {/* Store header */}
-        <div className="px-6 pt-7 pb-5 text-center">
-          <div
-            className="mx-auto mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl text-white font-display text-2xl font-bold shadow-sm"
-            style={{ background: `linear-gradient(135deg, ${brandColor}, ${accentColor})` }}
-          >
-            {logoLetter}
+        {/* Header */}
+        <div className="px-5 pt-6 pb-4 text-center border-b-2" style={{ borderColor: accentColor }}>
+          <div className="flex items-center justify-center gap-3">
+            <div
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-white font-display text-xl font-bold"
+              style={{ background: `linear-gradient(135deg, ${brandColor}, ${accentColor})` }}
+            >
+              {logoLetter}
+            </div>
+            <div className="text-start">
+              <h1 className="font-display text-lg font-bold leading-tight" style={{ color: accentColor }}>{storeName}</h1>
+              {(settings?.phone || settings?.email) && (
+                <p className="text-[9px] text-slate-400 leading-tight" dir="ltr">
+                  {[settings?.phone, settings?.email].filter(Boolean).join(' · ')}
+                </p>
+              )}
+            </div>
           </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight" style={{ color: accentColor }}>{storeName}</h1>
-          <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">{t('invoice.taxInvoice')}</p>
-          <div className={`mt-4 ${dash}`} />
+          <p className="mt-3 text-[13px] font-bold uppercase tracking-[0.18em] text-midnight-900">{t('invoice.taxInvoice')}</p>
         </div>
 
-        {/* Meta row */}
-        <div className="px-6 py-4 text-[13px] leading-relaxed">
-          <div className="flex justify-between">
-            <span className="text-slate-400">{t('invoice.invoiceNo')}</span>
-            <span className="font-mono font-bold" dir="ltr">{order.id.slice(0, 12).toUpperCase()}</span>
+        {/* Meta strip */}
+        <div className="grid grid-cols-3 divide-x divide-slate-200 rtl:divide-x-reverse border-b border-slate-200 text-center">
+          <div className="px-2 py-2">
+            <p className={lbl}>{t('invoice.invoiceNo')}</p>
+            <p className="font-mono text-[11px] font-bold text-midnight-900" dir="ltr">{order.id.slice(0, 12).toUpperCase()}</p>
           </div>
-          <div className="mt-1 flex justify-between">
-            <span className="text-slate-400">{t('invoice.date')}</span>
-            <span className="font-medium text-midnight-900">{formatDate(order.date)}</span>
+          <div className="px-2 py-2">
+            <p className={lbl}>{t('invoice.date')}</p>
+            <p className="text-[11px] font-semibold text-midnight-900">{formatDate(order.date)}</p>
           </div>
-          <div className="mt-1 flex justify-between">
-            <span className="text-slate-400">{t('invoice.estimatedDelivery')}</span>
-            <span className="font-medium text-midnight-900">{formatDate(deliveryDate.toISOString())}</span>
+          <div className="px-2 py-2">
+            <p className={lbl}>{t('invoice.estimatedDelivery')}</p>
+            <p className="text-[11px] font-semibold text-midnight-900">{formatDate(deliveryDate.toISOString())}</p>
           </div>
-          <div className={`mt-4 ${dash}`} />
         </div>
 
-        {/* Bill / ship compact */}
-        <div className="px-6 py-4 text-[13px] leading-relaxed">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">{t('invoice.billTo')}</p>
-          <p className="font-semibold text-midnight-900">{addr.firstName} {addr.lastName}</p>
-          <p className="text-slate-600">{addr.line}</p>
-          <p className="text-slate-600">{addr.city}{addr.state ? `, ${addr.state}` : ''} {addr.zip}</p>
-          <p className="text-slate-600">{country ? countryLabel(country, i18n.language) : addr.country}</p>
-          {addr.phone && <p className="text-slate-600" dir="ltr">{addr.phone}</p>}
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">{t('invoice.shipTo')}</p>
-          <p className="text-slate-600">{addr.firstName} {addr.lastName} — {addr.city}</p>
-          <p className="text-slate-600">{country ? countryLabel(country, i18n.language) : addr.country}</p>
-          <div className={`mt-4 ${dash}`} />
+        {/* Bill / ship */}
+        <div className="grid grid-cols-2 divide-x divide-slate-200 rtl:divide-x-reverse border-b border-slate-200 text-[10.5px] leading-snug">
+          <div className="px-3 py-2.5">
+            <p className={`${lbl} mb-1`}>{t('invoice.billTo')}</p>
+            <p className="font-bold text-midnight-900">{addr.firstName} {addr.lastName}</p>
+            <p className="text-slate-600">{addr.line}</p>
+            <p className="text-slate-600">{addr.city}{addr.state ? `, ${addr.state}` : ''} {addr.zip}</p>
+            <p className="text-slate-600">{countryName}</p>
+            {addr.phone && <p className="text-slate-600" dir="ltr">{addr.phone}</p>}
+          </div>
+          <div className="px-3 py-2.5">
+            <p className={`${lbl} mb-1`}>{t('invoice.shipTo')}</p>
+            <p className="font-bold text-midnight-900">{addr.firstName} {addr.lastName}</p>
+            <p className="text-slate-600">{addr.city}{addr.state ? `, ${addr.state}` : ''}</p>
+            <p className="text-slate-600">{countryName}</p>
+            {addr.phone && <p className="text-slate-600" dir="ltr">{addr.phone}</p>}
+          </div>
         </div>
 
-        {/* Items — compact table */}
-        <div className="px-6 py-4">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">{t('invoice.items')}</p>
-          <table className="w-full text-[12px]">
-            <thead>
-              <tr className="text-[9px] uppercase tracking-wider text-slate-400">
-                <th className="pb-1.5 text-start font-semibold">{t('invoice.item')}</th>
-                <th className="pb-1.5 text-center font-semibold">{t('invoice.qty')}</th>
-                <th className="pb-1.5 text-end font-semibold">{t('invoice.total')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {order.items?.map((item) => {
-                const lineTotal = (item.product?.price || 0) * item.qty
-                const variant = [item.color, item.size].filter(Boolean).join(' / ')
-                return (
-                  <tr key={item.id} className="border-t border-slate-100 align-top">
-                    <td className="py-2 pe-2">
-                      <div className="flex items-start gap-2">
-                        {item.product?.image && (
-                          <img src={item.product.image} alt="" className="h-9 w-9 rounded-md object-cover border border-slate-100 shrink-0" />
-                        )}
-                        <div className="min-w-0">
-                          <p className="font-medium text-midnight-900 leading-snug line-clamp-2">{item.product?.name}</p>
-                          <p className="mt-0.5 font-mono text-[10px] text-slate-400" dir="ltr">#{skuFor(item.product)}</p>
-                          {variant && <p className="text-[10px] text-slate-400">{variant}</p>}
-                          <p className="text-[10px] text-slate-400">{getBrand(item.product?.brand || '').name} · {formatPrice(item.product?.price || 0)}</p>
-                        </div>
+        {/* Items table */}
+        <table className="w-full border-collapse text-[10.5px]">
+          <thead>
+            <tr className="bg-slate-50 text-slate-500">
+              <th className={`${cell} text-start font-bold ${lbl}`}>#</th>
+              <th className={`${cell} text-start font-bold ${lbl}`}>{t('invoice.item')}</th>
+              <th className={`${cell} text-start font-bold ${lbl}`}>{t('invoice.sku')}</th>
+              <th className={`${cell} text-center font-bold ${lbl}`}>{t('invoice.qty')}</th>
+              <th className={`${cell} text-end font-bold ${lbl}`}>{t('invoice.total')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items?.map((item, idx) => {
+              const lineTotal = (item.product?.price || 0) * item.qty
+              const variant = [item.color, item.size].filter(Boolean).join(' / ')
+              const sku = skuFor(item.product)
+              return (
+                <tr key={item.id}>
+                  <td className={`${cell} text-center text-slate-400`}>{idx + 1}</td>
+                  <td className={cell}>
+                    <div className="flex items-start gap-1.5">
+                      {item.product?.image && (
+                        <img src={item.product.image} alt="" className="h-8 w-8 rounded object-cover border border-slate-100 shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-midnight-900 leading-snug line-clamp-2">{item.product?.name}</p>
+                        <p className="text-[9px] text-slate-400">{getBrand(item.product?.brand || '').name} · {formatPrice(item.product?.price || 0)}</p>
+                        {variant && <p className="text-[9px] text-slate-400">{variant}</p>}
                       </div>
-                    </td>
-                    <td className="py-2 text-center font-semibold text-midnight-900 align-top">{item.qty}</td>
-                    <td className="py-2 text-end font-semibold text-midnight-900 whitespace-nowrap align-top">{formatPrice(lineTotal)}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          <div className={`mt-3 ${dash}`} />
-        </div>
+                    </div>
+                  </td>
+                  <td className={`${cell} font-mono text-[9px] text-slate-500 whitespace-nowrap`} dir="ltr">{sku}</td>
+                  <td className={`${cell} text-center font-semibold text-midnight-900`}>{item.qty}</td>
+                  <td className={`${cell} text-end font-bold text-midnight-900 whitespace-nowrap`}>{formatPrice(lineTotal)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
 
-        {/* Totals — compact */}
-        <div className="px-6 py-4 text-[13px]">
-          <div className="space-y-1">
+        {/* Totals */}
+        <div className="border-t-2 px-4 py-3 text-[11px]" style={{ borderColor: accentColor }}>
+          <div className="space-y-1 ms-auto w-2/3">
             <div className="flex justify-between"><span className="text-slate-500">{t('invoice.subtotal')}</span><span className="font-medium text-midnight-900">{formatPrice(subtotal)}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">{t('invoice.shipping')}</span><span className="font-medium text-midnight-900">{formatPrice(shipping)}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">{t('invoice.tax')}</span><span className="font-medium text-midnight-900">{formatPrice(tax)}</span></div>
             {discount > 0 && (
               <div className="flex justify-between text-emerald-600"><span>{t('invoice.discount')}</span><span>-{formatPrice(discount)}</span></div>
             )}
-            <div className={`pt-2 mt-2 flex justify-between text-base font-bold ${dash}`}>
+            <div className="mt-1.5 flex justify-between border-t border-slate-200 pt-1.5 text-[13px] font-bold">
               <span style={{ color: accentColor }}>{t('invoice.total')}</span>
               <span style={{ color: brandColor }}>{formatPrice(total)}</span>
             </div>
@@ -172,26 +186,13 @@ export default function OrderConfirmation() {
         </div>
 
         {/* Payment + footer */}
-        <div className="px-6 py-4">
-          <div className={`pt-3 ${dash}`} />
-          <div className="mt-3 flex justify-between text-[12px]">
-            <span className="text-slate-400">{t('invoice.method')}</span>
-            <span className="font-medium text-midnight-900">{t(`paymentMethod.${order.paymentMethod || 'cod'}`)}</span>
+        <div className="border-t border-slate-200 px-4 py-3 text-[10px]">
+          <div className="flex justify-between"><span className="text-slate-400">{t('invoice.method')}</span><span className="font-semibold text-midnight-900">{t(`paymentMethod.${order.paymentMethod || 'cod'}`)}</span></div>
+          <div className="mt-0.5 flex justify-between"><span className="text-slate-400">{t('invoice.paymentStatus')}</span><span className={`font-bold ${order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>{t(`paymentStatus.${order.paymentStatus || 'pending'}`)}</span></div>
+          <div className="mt-3 border-t border-dashed border-slate-300 pt-2.5 text-center">
+            <p className="text-[10px] font-semibold text-slate-500">{t('invoice.thankYou')}</p>
+            <p className="mt-1.5 text-[8.5px] leading-relaxed text-slate-400">{t('invoice.terms')}</p>
           </div>
-          <div className="mt-1 flex justify-between text-[12px]">
-            <span className="text-slate-400">{t('invoice.paymentStatus')}</span>
-            <span className={`font-semibold ${order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {t(`paymentStatus.${order.paymentStatus || 'pending'}`)}
-            </span>
-          </div>
-          <div className={`mt-4 ${dash}`} />
-          <p className="mt-3 text-center text-[11px] font-semibold text-slate-400">{t('invoice.thankYou')}</p>
-          {(settings?.phone || settings?.email) && (
-            <p className="mt-1 text-center text-[10px] text-slate-400" dir="ltr">
-              {[settings?.phone, settings?.email].filter(Boolean).join(' · ')}
-            </p>
-          )}
-          <p className="mt-2 text-center text-[9px] leading-relaxed text-slate-300">{t('invoice.terms')}</p>
         </div>
       </div>
 
