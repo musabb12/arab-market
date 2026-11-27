@@ -387,7 +387,9 @@ export default {
     sortValue: 'الأعلى قيمة',
     sortName: 'الاسم',
     movements: 'آخر حركات المخزون',
-    movementsHint: 'سجل تعديلات الكميات'
+    movementsHint: 'سجل تعديلات الكميات',
+    dispatches: 'صادر المخزون',
+    dispatchesHint: 'سندات الصرف الصادرة مع الطلبات المشحونة'
   },
   brands: {
     title: 'العلامات التجارية',
@@ -441,6 +443,24 @@ export default {
     warehouseKeeper: 'أمين المستودع',
     courier: 'شركة الشحن',
     print: 'طباعة التذكرة'
+  },
+  dispatch: {
+    title: 'إذن صرف صادر',
+    subtitle: 'فاتورة خروج من المستودع — تُلصق على الطرد',
+    issuedAt: 'تاريخ الصرف',
+    orderNo: 'رقم الطلب',
+    customer: 'العميل',
+    city: 'المدينة',
+    phone: 'الهاتف',
+    pieces: 'إجمالي القطع',
+    price: 'السعر',
+    lineTotal: 'الإجمالي',
+    grandTotal: 'الإجمالي الكلي',
+    empty: 'لا توجد سندات صرف بعد — تُنشأ تلقائياً عند تحويل الطلب إلى "تم الشحن"',
+    count: '{{count}} سند صرف',
+    totalValue: 'إجمالي قيمة الصادر',
+    print: 'طباعة السند',
+    recorded: 'تم تسجيل صادر المخزون للطلب'
   },
   coupons: {
     title: 'كوبونات الخصم',

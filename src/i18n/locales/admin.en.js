@@ -387,7 +387,9 @@ export default {
     sortValue: 'Highest value',
     sortName: 'Name',
     movements: 'Recent stock movements',
-    movementsHint: 'Quantity adjustment log'
+    movementsHint: 'Quantity adjustment log',
+    dispatches: 'Stock dispatches',
+    dispatchesHint: 'Issue notes for shipped orders'
   },
   brands: {
     title: 'Brands',
@@ -441,6 +443,24 @@ export default {
     warehouseKeeper: 'Warehouse keeper',
     courier: 'Courier',
     print: 'Print ticket'
+  },
+  dispatch: {
+    title: 'Dispatch Note',
+    subtitle: 'Warehouse outbound invoice — attach to the parcel',
+    issuedAt: 'Issue date',
+    orderNo: 'Order no.',
+    customer: 'Customer',
+    city: 'City',
+    phone: 'Phone',
+    pieces: 'Total pieces',
+    price: 'Price',
+    lineTotal: 'Amount',
+    grandTotal: 'Grand total',
+    empty: 'No dispatch notes yet — created automatically when an order is marked shipped',
+    count: '{{count}} dispatch notes',
+    totalValue: 'Total dispatched value',
+    print: 'Print note',
+    recorded: 'Stock dispatch recorded for the order'
   },
   coupons: {
     title: 'Coupons',

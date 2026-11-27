@@ -719,6 +719,7 @@ export function StoreProvider({ children }) {
 
   const updateOrder = (id, patch) => {
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)))
+    import('../api/client.js').then(({ api }) => api.adminUpdateOrder(id, patch)).catch(() => {})
   }
 
   const trackAdClick = (adId) => {

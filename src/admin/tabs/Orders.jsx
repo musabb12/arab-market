@@ -4,6 +4,7 @@ import { useStore } from '../../context/StoreContext.jsx'
 import { SectionTitle, Card, Badge, Select, SearchInput, Table, Empty, Modal, Button } from '../ui.jsx'
 import Icon from '../../components/Icons.jsx'
 import { formatDate, getBrand, skuFor } from '../../utils/helpers.js'
+import DispatchVoucher from '../DispatchVoucher.jsx'
 
 const STATUSES = ['confirmed', 'processing', 'shipped', 'delivered', 'cancelled']
 const LOW_STOCK = 5
@@ -176,11 +177,12 @@ function PickTicket({ order, products, t }) {
 
 export default function Orders() {
   const { t } = useTranslation()
-  const { orders, updateOrder, toast, products } = useStore()
+  const { orders, updateOrder, updateSite, toast, products, siteData } = useStore()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
   const [viewing, setViewing] = useState(null)
   const [ticket, setTicket] = useState(null)
+  const [dispatchView, setDispatchView] = useState(null)
 
   const statusOptions = STATUSES.map((s) => ({ value: s, label: t(`admin.status.${s}`) }))
 
@@ -191,9 +193,56 @@ export default function Orders() {
     return l
   }, [orders, q, status])
 
+  const dispatchOf = (orderId) => (siteData?.inventory?.dispatches || []).find((d) => d.orderId === orderId)
+
+  const recordDispatch = (o) => {
+    if (dispatchOf(o.id)) return
+    updateSite((prev) => {
+      const list = prev.inventory?.dispatches || []
+      if (list.some((d) => d.orderId === o.id)) return prev
+      const items = (o.items || []).map((i) => {
+        const price = Number(i.product?.price) || 0
+        const qty = i.qty || 1
+        return {
+          name: i.product?.name || '—',
+          image: i.product?.image || '',
+          sku: skuFor(i.product),
+          color: i.color || i.product?.selectedColor || '',
+          size: i.size || i.product?.selectedSize || '',
+          qty,
+          price,
+          lineTotal: price * qty
+        }
+      })
+      const a = o.address || {}
+      const entry = {
+        id: `d${Date.now()}${o.id}`,
+        orderId: o.id,
+        date: new Date().toISOString(),
+        customer: {
+          name: `${a.firstName || ''} ${a.lastName || ''}`.trim() || o.email || '',
+          email: o.email || '',
+          phone: a.phone || '',
+          city: a.city || '',
+          country: a.country || ''
+        },
+        items,
+        pieces: items.reduce((s, i) => s + i.qty, 0),
+        total: Number(o.total) || items.reduce((s, i) => s + i.lineTotal, 0)
+      }
+      return { ...prev, inventory: { ...(prev.inventory || {}), dispatches: [entry, ...list].slice(0, 300) } }
+    })
+  }
+
   const setStatusOf = (id, s) => {
+    const o = orders.find((x) => x.id === id)
     updateOrder(id, { status: s })
-    toast(t(`admin.status.${s}`))
+    if (s === 'shipped' && o) {
+      recordDispatch(o)
+      toast(t('admin.dispatch.recorded'))
+    } else {
+      toast(t(`admin.status.${s}`))
+    }
   }
 
   return (
@@ -238,6 +287,15 @@ export default function Orders() {
                     >
                       <Icon name="box" size={16} />
                     </button>
+                    {dispatchOf(o.id) && (
+                      <button
+                        onClick={() => setDispatchView(dispatchOf(o.id))}
+                        title={t('admin.dispatch.title')}
+                        className="p-2 rounded-lg hover:bg-emerald-50 text-emerald-600 transition-colors"
+                      >
+                        <Icon name="truck" size={16} />
+                      </button>
+                    )}
                     <button onClick={() => setViewing(o)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-brand-600 transition-colors">
                       <Icon name="eye" size={16} />
                     </button>
@@ -257,10 +315,18 @@ export default function Orders() {
                 <Badge tone="blue">{t(`admin.status.${viewing.status}`)}</Badge>
                 <span className="text-xs text-slate-400">{formatDate(viewing.date)}</span>
               </div>
-              <Button variant="outline" size="sm" onClick={() => { setTicket(viewing); setViewing(null) }}>
-                <Icon name="box" size={14} />
-                {t('admin.ticket.title')}
-              </Button>
+              <div className="flex gap-2">
+                {dispatchOf(viewing.id) && (
+                  <Button variant="outline" size="sm" onClick={() => { setDispatchView(dispatchOf(viewing.id)); setViewing(null) }}>
+                    <Icon name="truck" size={14} />
+                    {t('admin.dispatch.title')}
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={() => { setTicket(viewing); setViewing(null) }}>
+                  <Icon name="box" size={14} />
+                  {t('admin.ticket.title')}
+                </Button>
+              </div>
             </div>
             <div>
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">{t('admin.common.customer')}</p>
@@ -304,6 +370,21 @@ export default function Orders() {
       {/* warehouse pick ticket */}
       <Modal open={!!ticket} onClose={() => setTicket(null)} title={t('admin.ticket.title')} width="max-w-3xl">
         {ticket && <PickTicket order={ticket} products={products} t={t} />}
+      </Modal>
+
+      {/* dispatch voucher (صادر) */}
+      <Modal open={!!dispatchView} onClose={() => setDispatchView(null)} title={t('admin.dispatch.title')} width="max-w-lg">
+        {dispatchView && (
+          <div>
+            <div className="print:hidden mb-4 flex justify-end">
+              <Button variant="dark" size="sm" onClick={() => window.print()}>
+                <Icon name="printer" size={14} />
+                {t('admin.dispatch.print')}
+              </Button>
+            </div>
+            <DispatchVoucher dispatch={dispatchView} />
+          </div>
+        )}
       </Modal>
     </div>
   )

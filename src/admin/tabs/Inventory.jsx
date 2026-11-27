@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../../context/StoreContext.jsx'
-import { SectionTitle, Card, Stat, Badge, TextInput, Select, Button, Field, Empty, SearchInput, Table } from '../ui.jsx'
+import { SectionTitle, Card, Stat, Badge, TextInput, Select, Button, Field, Empty, SearchInput, Table, Modal } from '../ui.jsx'
 import Icon from '../../components/Icons.jsx'
+import DispatchVoucher from '../DispatchVoucher.jsx'
 import { catName } from '../../utils/catalog.js'
+import { formatDate } from '../../utils/helpers.js'
 
 const DEFAULT_MIN = 5
 const stockOf = (p) => Math.max(0, Math.floor(Number(p.stock) || 0))
@@ -19,6 +21,7 @@ export default function Inventory() {
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [sort, setSort] = useState('deficit')
+  const [dispatchView, setDispatchView] = useState(null)
 
   const thresholds = siteData.inventory?.thresholds || {}
   const minFor = (id) => thresholds[id] ?? DEFAULT_MIN
@@ -130,6 +133,12 @@ export default function Inventory() {
 
   const healthPct = (n) => (selected.items.length ? Math.round((n / selected.items.length) * 100) : 0)
   const log = (siteData.inventory?.log || []).slice(0, 8)
+  const dispatches = siteData.inventory?.dispatches || []
+  const dispatchStats = {
+    count: dispatches.length,
+    pieces: dispatches.reduce((s, d) => s + (d.pieces || 0), 0),
+    value: dispatches.reduce((s, d) => s + (Number(d.total) || 0), 0)
+  }
 
   return (
     <div>
@@ -205,6 +214,40 @@ export default function Inventory() {
           )
         })}
       </div>
+
+      {/* صادر المخزون — سندات الصرف الصادرة مع الطلبات المشحونة */}
+      <Card
+        className="mb-6"
+        title={t('admin.inventory.dispatches')}
+        subtitle={t('admin.dispatch.count', { count: dispatchStats.count }) + ` · ${dispatchStats.pieces} ${t('admin.inventory.unitsShort')} · ${t('admin.dispatch.totalValue')}: ${formatPrice(dispatchStats.value)}`}
+      >
+        {dispatches.length === 0 ? (
+          <p className="text-sm text-slate-400 py-4 text-center">{t('admin.dispatch.empty')}</p>
+        ) : (
+          <div className="space-y-2">
+            {dispatches.slice(0, 10).map((d) => (
+              <div key={d.id} className="flex items-center gap-3 rounded-xl border border-slate-100 px-3.5 py-2.5 hover:border-emerald-200 transition-colors">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <Icon name="truck" size={16} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-midnight-900 font-mono" dir="ltr">#{String(d.orderId).slice(0, 12).toUpperCase()}</p>
+                  <p className="text-[10px] text-slate-400 truncate">
+                    {d.customer?.name || d.customer?.email || '—'} · {d.pieces} {t('admin.inventory.unitsShort')} · {formatDate(d.date)}
+                  </p>
+                </div>
+                <span className="text-xs font-bold text-midnight-900 whitespace-nowrap">{formatPrice(d.total)}</span>
+                <button
+                  onClick={() => setDispatchView(d)}
+                  className="flex items-center gap-1.5 rounded-lg bg-midnight-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-midnight-800 transition-colors"
+                >
+                  <Icon name="printer" size={12} /> {t('admin.dispatch.print')}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
       <Card
         title={selected.name}
@@ -343,6 +386,21 @@ export default function Inventory() {
           </div>
         </Card>
       )}
+
+      {/* dispatch voucher (صادر) */}
+      <Modal open={!!dispatchView} onClose={() => setDispatchView(null)} title={t('admin.dispatch.title')} width="max-w-lg">
+        {dispatchView && (
+          <div>
+            <div className="print:hidden mb-4 flex justify-end">
+              <Button variant="dark" size="sm" onClick={() => window.print()}>
+                <Icon name="printer" size={14} />
+                {t('admin.dispatch.print')}
+              </Button>
+            </div>
+            <DispatchVoucher dispatch={dispatchView} />
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }
