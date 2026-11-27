@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { PageHero, Breadcrumb, EmptyState } from '../components/Layout.jsx'
 import { useStore } from '../context/StoreContext.jsx'
-import { getBrand } from '../utils/helpers.js'
+import { getBrand, skuFor } from '../utils/helpers.js'
 import Icon from '../components/Icons.jsx'
 
 export default function CartPage() {
@@ -76,6 +76,7 @@ export default function CartPage() {
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold tracking-wide text-brand-600">{t(`brands.${item.product.brand}`, { defaultValue: getBrand(item.product.brand).name })}</p>
                       <Link to={`/product/${item.product.id}`} className="text-sm font-medium text-midnight-900 line-clamp-2 hover:text-brand-600 transition-colors">{item.product.name}</Link>
+                      <p className="text-[10px] font-mono text-slate-400 mt-0.5" dir="ltr">{t('invoice.sku')}: {skuFor(item.product)}</p>
                       <p className="text-xs text-slate-400 mt-1">{t('common.inStock')}</p>
                     </div>
                   </div>

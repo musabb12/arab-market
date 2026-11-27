@@ -6,7 +6,7 @@ import { PageHero, Breadcrumb } from '../components/Layout.jsx'
 import { useStore } from '../context/StoreContext.jsx'
 import { COUNTRY_LIST } from '../data/countries.js'
 import CountrySelect from '../components/CountrySelect.jsx'
-import { getBrand } from '../utils/helpers.js'
+import { getBrand, skuFor } from '../utils/helpers.js'
 import Icon from '../components/Icons.jsx'
 import PaymentBrand from '../components/PaymentBrand.jsx'
 
@@ -225,6 +225,7 @@ export default function Checkout() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-brand-600">{t(`brands.${item.product.brand}`, { defaultValue: getBrand(item.product.brand).name })}</p>
                   <p className="text-sm font-medium text-midnight-900 line-clamp-1">{item.product.name}</p>
+                  <p className="text-[10px] font-mono text-slate-400" dir="ltr">{t('invoice.sku')}: {skuFor(item.product)}</p>
                 </div>
                 <span className="text-sm font-semibold text-midnight-900">{formatPrice(item.product.price * item.qty)}</span>
               </div>

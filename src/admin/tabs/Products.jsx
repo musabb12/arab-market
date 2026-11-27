@@ -535,8 +535,8 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
           <Field label={t('admin.common.stock')}>
             <TextInput type="number" value={form.stock} onChange={(e) => patch({ stock: e.target.value })} />
           </Field>
-          <Field label={t('admin.products.sku')}>
-            <TextInput value={form.sku} onChange={(e) => patch({ sku: e.target.value })} placeholder="CV-BAG-001" />
+          <Field label={t('admin.products.sku')} hint={form.sku ? t('admin.products.skuCustom') : t('admin.products.skuAuto')}>
+            <TextInput value={form.sku} onChange={(e) => patch({ sku: e.target.value })} placeholder={t('admin.products.skuPlaceholder')} />
           </Field>
           <Field label={t('admin.products.madeIn')}>
             <Select value={form.origin} onChange={(e) => patch({ origin: e.target.value })}>

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext.jsx'
-import { getBrand } from '../utils/helpers.js'
+import { getBrand, skuFor } from '../utils/helpers.js'
 import Icon from './Icons.jsx'
 
 export default function CartDrawer() {
@@ -82,6 +82,7 @@ export default function CartDrawer() {
                                 {[item.product.selectedColor, item.product.selectedSize].filter(Boolean).join(' · ')}
                               </p>
                             )}
+                            <p className="text-[10px] font-mono text-slate-400 mt-0.5" dir="ltr">{t('invoice.sku')}: {skuFor(item.product)}</p>
                           </div>
                           <button onClick={() => removeFromCart(item.id)} className="p-1 text-slate-300 hover:text-red-600 transition-colors" aria-label="Remove">
                             <Icon name="trash" size={16} />

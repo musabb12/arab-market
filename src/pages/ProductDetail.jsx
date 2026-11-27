@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { getBrand, getCategory, discountPercent, sellerLabel } from '../utils/helpers.js'
+import { getBrand, getCategory, discountPercent, sellerLabel, skuFor } from '../utils/helpers.js'
 import { enrichProductDetails, localizePresetText } from '../utils/productDetails.js'
 import { normalizeVideos } from '../utils/video.js'
 import { Breadcrumb, ProductGrid } from '../components/Layout.jsx'
@@ -81,7 +81,7 @@ export default function ProductDetail() {
   const { id } = useParams()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, formatPrice, products, sellers, settings } = useStore()
+  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, formatPrice, products, sellers, settings, toast } = useStore()
   const raw = products.find((p) => p.id === id)
   const product = useMemo(() => (raw ? enrichProductDetails(raw) : null), [raw])
   const [colorId, setColorId] = useState(null)
@@ -185,6 +185,18 @@ export default function ProductDetail() {
               <Link to={`/category/${category.id}`} className="text-xs text-slate-500 hover:text-brand-600 transition-colors">{t(category.nameKey)}</Link>
             </div>
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-midnight-900 dark:text-white mb-3" dir="auto">{product.name}</h1>
+
+            <button
+              type="button"
+              onClick={async () => {
+                try { await navigator.clipboard.writeText(skuFor(product)); toast(t('common.copied', { defaultValue: 'Copied!' })) } catch { /* noop */ }
+              }}
+              className="group mb-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-slate-200 px-3 py-1 text-[11px] text-slate-400 hover:border-brand-300 hover:text-brand-600 transition-colors"
+              title={t('common.copy', { defaultValue: 'Copy' })}
+            >
+              <span className="font-mono font-semibold" dir="ltr">{t('invoice.sku')}: {skuFor(product)}</span>
+              <Icon name="copy" size={11} />
+            </button>
 
             <div className="flex items-center gap-3 mb-4">
               <StarRating rating={product.rating} size={16} />
