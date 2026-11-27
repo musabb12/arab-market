@@ -356,6 +356,7 @@ html[data-theme='dark'] .dark\:text-slate-400 {
 
 /* Print: only the .print-area (warehouse pick ticket) is visible */
 @media print {
+  @page { margin: 8mm; }
   body * {
     visibility: hidden;
   }

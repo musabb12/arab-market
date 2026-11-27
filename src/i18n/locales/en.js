@@ -803,7 +803,7 @@ export default {
     thankYou: 'Thank you for shopping with us. We appreciate your trust in Ciar VIP.',
     terms: 'Terms of Sale: All products are 100% authentic. Returns accepted within 14 days of receipt in original condition. Prices include applicable taxes as per local regulations.',
     print: 'Print Invoice',
-    download: 'Download PDF',
+    download: 'Download invoice',
     share: 'Share'
   },
   footer: {
