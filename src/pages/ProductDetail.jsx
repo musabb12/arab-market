@@ -110,6 +110,22 @@ export default function ProductDetail() {
     setRecent(products.filter((p) => rv.includes(p.id) && p.id !== id).slice(0, 4))
   }, [id, products])
 
+  const shareProduct = async () => {
+    if (!product) return
+    const url = window.location.href
+    const text = `${product.name} — ${formatPrice(product.price)}`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, text, url })
+        return
+      }
+    } catch { /* user dismissed or unsupported */ }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`)
+      toast(t('common.linkCopied'))
+    } catch { /* noop */ }
+  }
+
   const selectedColor = product?.colorVariants?.find((c) => c.id === colorId) || product?.colorVariants?.[0]
   const images = selectedColor?.images?.length ? selectedColor.images : product?.images || [product?.image]
   const media = useMemo(
@@ -397,11 +413,11 @@ export default function ProductDetail() {
               </button>
               )}
               <button
-                onClick={() => navigator.clipboard?.writeText(window.location.href)}
+                onClick={shareProduct}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-200 text-sm font-medium text-slate-600 hover:border-slate-400 transition-colors"
               >
                 <Icon name="share" size={16} />
-                {t('common.copy')}
+                {t('common.shareProduct')}
               </button>
             </div>
 

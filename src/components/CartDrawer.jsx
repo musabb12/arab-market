@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -9,8 +9,9 @@ import Icon from './Icons.jsx'
 export default function CartDrawer() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { cart, cartOpen, setCartOpen, updateQty, removeFromCart, cartSubtotal, formatPrice, user, settings } = useStore()
+  const { cart, cartOpen, setCartOpen, updateQty, removeFromCart, cartSubtotal, formatPrice, user, settings, products, addToCart } = useStore()
   const canBrowse = Boolean(user) || settings?.requireLogin === false
+  const [recentIds, setRecentIds] = useState([])
 
   const freeShipThreshold = 99
 
@@ -20,6 +21,19 @@ export default function CartDrawer() {
       navigate('/login', { state: { from: '/cart' } })
     }
   }, [cartOpen, canBrowse, setCartOpen, navigate])
+
+  useEffect(() => {
+    if (!cartOpen) return
+    try {
+      setRecentIds(JSON.parse(localStorage.getItem('lumina_recent') || '[]'))
+    } catch { setRecentIds([]) }
+  }, [cartOpen])
+
+  const cartIds = new Set(cart.map((i) => i.product?.id))
+  const recent = recentIds
+    .map((pid) => products.find((p) => p.id === pid))
+    .filter((p) => p && !cartIds.has(p.id))
+    .slice(0, 10)
 
   if (!canBrowse) return null
 
@@ -50,6 +64,32 @@ export default function CartDrawer() {
                 <Icon name="close" size={22} />
               </button>
             </div>
+
+            {/* Recently viewed — products browsed on top */}
+            {recent.length > 0 && (
+              <div className="border-b border-slate-100 px-6 py-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+                  <Icon name="eye" size={13} /> {t('common.recentlyViewed')}
+                </p>
+                <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'thin' }}>
+                  {recent.map((p) => (
+                    <div key={p.id} className="w-32 shrink-0 rounded-2xl border border-slate-100 bg-slate-50/60 p-2">
+                      <Link to={`/product/${p.id}`} onClick={() => setCartOpen(false)} className="block">
+                        <img src={p.image} alt={p.name} className="h-24 w-full rounded-xl object-cover" />
+                        <p className="mt-2 text-[11px] font-semibold text-midnight-900 line-clamp-1">{p.name}</p>
+                        <p className="text-[11px] font-bold text-brand-600">{formatPrice(p.price)}</p>
+                      </Link>
+                      <button
+                        onClick={() => addToCart(p)}
+                        className="mt-2 w-full rounded-full bg-midnight-900 py-1.5 text-[10px] font-bold text-white hover:bg-midnight-800 transition-colors"
+                      >
+                        {t('common.addToCart')}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {cart.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center px-8 text-center">
