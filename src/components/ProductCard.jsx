@@ -93,8 +93,9 @@ export default function ProductCard({ product, index = 0 }) {
           )}
           <button
             onClick={(e) => { e.preventDefault(); shareProductLink(product, { priceText: formatPrice(product.price), toast, copiedMsg: t('common.linkCopied') }) }}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-midnight-900 shadow-sm transition-all hover:text-brand-600 md:opacity-0 md:group-hover:opacity-100"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-midnight-900 shadow-sm transition-colors hover:text-brand-600"
             aria-label={t('common.shareProduct')}
+            title={t('common.shareProduct')}
           >
             <Icon name="share" size={14} />
           </button>
