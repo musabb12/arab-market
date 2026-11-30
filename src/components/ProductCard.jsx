@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../context/StoreContext.jsx'
 import { getBrand, brandLabel, discountPercent } from '../utils/helpers.js'
+import { shareProductLink } from '../utils/share.js'
 import Icon from './Icons.jsx'
 
 const badgeStyles = {
@@ -24,7 +25,7 @@ const BADGE_PRIORITY = ['rare', 'newArrival', 'bestSeller', 'luxury']
 
 export default function ProductCard({ product, index = 0 }) {
   const { t } = useTranslation()
-  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, formatPrice, settings } = useStore()
+  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, formatPrice, settings, toast } = useStore()
   const brand = getBrand(product.brand)
   const inWishlist = isInWishlist(product.id)
   const inCompare = isInCompare(product.id)
@@ -90,6 +91,13 @@ export default function ProductCard({ product, index = 0 }) {
             <Icon name="compare" size={15} />
           </button>
           )}
+          <button
+            onClick={(e) => { e.preventDefault(); shareProductLink(product, { priceText: formatPrice(product.price), toast, copiedMsg: t('common.linkCopied') }) }}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-midnight-900 shadow-sm transition-all hover:text-brand-600 md:opacity-0 md:group-hover:opacity-100"
+            aria-label={t('common.shareProduct')}
+          >
+            <Icon name="share" size={14} />
+          </button>
         </div>
 
         <button

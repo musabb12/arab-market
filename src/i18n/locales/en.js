@@ -166,6 +166,8 @@ export default {
     shareProduct: 'Share product',
     linkCopied: 'Product link copied — share it with anyone',
     addToCart: 'Add to cart',
+    shareCart: 'Share cart',
+    cartShared: 'Cart contents copied — share it with anyone',
     darkMode: 'Dark mode',
     lightMode: 'Light mode',
     toggleTheme: 'Toggle theme',

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getBrand, getCategory, discountPercent, sellerLabel, skuFor } from '../utils/helpers.js'
 import { enrichProductDetails, localizePresetText } from '../utils/productDetails.js'
+import { shareProductLink } from '../utils/share.js'
 import { normalizeVideos } from '../utils/video.js'
 import { Breadcrumb, ProductGrid } from '../components/Layout.jsx'
 import ProductGallery from '../components/ProductGallery.jsx'
@@ -110,20 +111,9 @@ export default function ProductDetail() {
     setRecent(products.filter((p) => rv.includes(p.id) && p.id !== id).slice(0, 4))
   }, [id, products])
 
-  const shareProduct = async () => {
+  const shareProduct = () => {
     if (!product) return
-    const url = window.location.href
-    const text = `${product.name} — ${formatPrice(product.price)}`
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: product.name, text, url })
-        return
-      }
-    } catch { /* user dismissed or unsupported */ }
-    try {
-      await navigator.clipboard.writeText(`${text}\n${url}`)
-      toast(t('common.linkCopied'))
-    } catch { /* noop */ }
+    shareProductLink(product, { priceText: formatPrice(product.price), toast, copiedMsg: t('common.linkCopied') })
   }
 
   const selectedColor = product?.colorVariants?.find((c) => c.id === colorId) || product?.colorVariants?.[0]

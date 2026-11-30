@@ -166,6 +166,8 @@ export default {
     shareProduct: 'مشاركة المنتج',
     linkCopied: 'تم نسخ رابط المنتج — شاركه مع من تحب',
     addToCart: 'أضف للسلة',
+    shareCart: 'مشاركة السلة',
+    cartShared: 'تم نسخ محتوى السلة — شاركه مع من تحب',
     darkMode: 'الوضع الليلي',
     lightMode: 'الوضع النهاري',
     toggleTheme: 'تبديل المظهر',

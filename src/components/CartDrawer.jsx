@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext.jsx'
 import { getBrand, skuFor } from '../utils/helpers.js'
+import { shareProductLink, shareCart } from '../utils/share.js'
 import Icon from './Icons.jsx'
 
 export default function CartDrawer() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { cart, cartOpen, setCartOpen, updateQty, removeFromCart, cartSubtotal, formatPrice, user, settings, products, addToCart } = useStore()
+  const { cart, cartOpen, setCartOpen, updateQty, removeFromCart, cartSubtotal, formatPrice, user, settings, products, addToCart, toast } = useStore()
   const canBrowse = Boolean(user) || settings?.requireLogin === false
   const [recentIds, setRecentIds] = useState([])
 
@@ -124,9 +125,18 @@ export default function CartDrawer() {
                             )}
                             <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700" dir="ltr" title={t('invoice.sku')}>#{skuFor(item.product)}</span>
                           </div>
-                          <button onClick={() => removeFromCart(item.id)} className="p-1 text-slate-300 hover:text-red-600 transition-colors" aria-label="Remove">
-                            <Icon name="trash" size={16} />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => shareProductLink(item.product, { priceText: formatPrice(item.product.price), toast, copiedMsg: t('common.linkCopied') })}
+                              className="p-1.5 text-slate-300 hover:text-brand-600 transition-colors"
+                              aria-label={t('common.shareProduct')}
+                            >
+                              <Icon name="share" size={15} />
+                            </button>
+                            <button onClick={() => removeFromCart(item.id)} className="p-1.5 text-slate-300 hover:text-red-600 transition-colors" aria-label="Remove">
+                              <Icon name="trash" size={16} />
+                            </button>
+                          </div>
                         </div>
                         <div className="flex items-center justify-between mt-2">
                           <div className="flex items-center border border-slate-200 rounded-full">
@@ -185,7 +195,25 @@ export default function CartDrawer() {
                       {t('common.ordersPaused')}
                     </p>
                   )}
-                  <button onClick={() => { setCartOpen(false); navigate('/products') }} className="w-full py-3 mt-2 text-sm font-medium text-midnight-900 hover:text-brand-600 transition-colors">
+                  <button
+                    onClick={async () => {
+                      const ok = await shareCart(
+                        cart.map((i) => ({ ...i, product: { ...i.product, priceText: formatPrice(i.product.price * i.qty) } })),
+                        {
+                        storeName: `${settings?.siteName || 'Ciar'} ${settings?.siteSuffix || 'VIP'}`,
+                        totalText: formatPrice(cartSubtotal),
+                        message: t('common.shareCart'),
+                        toast,
+                        copiedMsg: t('common.cartShared')
+                      })
+                      if (!ok) toast(t('common.cartShared'), 'info')
+                    }}
+                    className="w-full py-2.5 mt-2 text-sm font-semibold text-midnight-900 hover:text-brand-600 transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <Icon name="share" size={14} />
+                    {t('common.shareCart')}
+                  </button>
+                  <button onClick={() => { setCartOpen(false); navigate('/products') }} className="w-full py-3 mt-1 text-sm font-medium text-slate-500 hover:text-brand-600 transition-colors">
                     {t('cart.continueShopping')}
                   </button>
                 </div>

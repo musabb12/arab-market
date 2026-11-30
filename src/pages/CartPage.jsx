@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { PageHero, Breadcrumb, EmptyState } from '../components/Layout.jsx'
 import { useStore } from '../context/StoreContext.jsx'
 import { getBrand, skuFor } from '../utils/helpers.js'
+import { shareProductLink, shareCart } from '../utils/share.js'
 import Icon from '../components/Icons.jsx'
 
 export default function CartPage() {
@@ -87,9 +88,18 @@ export default function CartPage() {
                     <button onClick={() => updateQty(item.id, item.qty + 1)} className="px-2.5 py-1.5 text-slate-500 hover:text-midnight-900" aria-label="Increase"><Icon name="plus" size={13} /></button>
                   </div>
                   <span className="font-bold text-midnight-900 hidden sm:block text-center">{formatPrice(item.product.price * item.qty)}</span>
-                  <button onClick={() => removeFromCart(item.id)} className="text-slate-300 hover:text-red-600 transition-colors justify-self-center" aria-label="Remove">
-                    <Icon name="trash" size={17} />
-                  </button>
+                  <div className="flex items-center justify-center gap-1.5">
+                    <button
+                      onClick={() => shareProductLink(item.product, { priceText: formatPrice(item.product.price), toast, copiedMsg: t('common.linkCopied') })}
+                      className="p-1.5 text-slate-300 hover:text-brand-600 transition-colors"
+                      aria-label={t('common.shareProduct')}
+                    >
+                      <Icon name="share" size={15} />
+                    </button>
+                    <button onClick={() => removeFromCart(item.id)} className="p-1.5 text-slate-300 hover:text-red-600 transition-colors" aria-label="Remove">
+                      <Icon name="trash" size={17} />
+                    </button>
+                  </div>
                 </motion.div>
               ))}
               <div className="px-6 py-4 flex justify-between">
@@ -145,6 +155,25 @@ export default function CartPage() {
                   <Icon name="lock" size={12} />
                   {t('cart.secure')}
                 </p>
+                <button
+                  onClick={async () => {
+                    const ok = await shareCart(
+                      cart.map((i) => ({ ...i, product: { ...i.product, priceText: formatPrice(i.product.price * i.qty) } })),
+                      {
+                        storeName: `${settings?.siteName || 'Ciar'} ${settings?.siteSuffix || 'VIP'}`,
+                        totalText: formatPrice(total),
+                        message: t('common.shareCart'),
+                        toast,
+                        copiedMsg: t('common.cartShared')
+                      }
+                    )
+                    if (!ok) toast(t('common.cartShared'), 'info')
+                  }}
+                  className="mt-4 w-full py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-midnight-900 hover:border-brand-400 hover:text-brand-600 transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Icon name="share" size={14} />
+                  {t('common.shareCart')}
+                </button>
               </div>
 
               <form onSubmit={applyCoupon} className="bg-white rounded-3xl border border-slate-100 shadow-soft p-6">
