@@ -61,9 +61,32 @@ export default function CartDrawer() {
                 <h2 className="text-lg font-bold text-midnight-900 dark:text-white">{t('cart.title')}</h2>
                 <span className="text-xs font-semibold bg-slate-100 dark:bg-midnight-800 text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-full">{cart.length} {cart.length === 1 ? 'item' : 'items'}</span>
               </div>
-              <button onClick={() => setCartOpen(false)} className="p-2 text-slate-500 hover:text-midnight-900 dark:hover:text-white transition-colors" aria-label="Close">
-                <Icon name="close" size={22} />
-              </button>
+              <div className="flex items-center gap-1">
+                {cart.length > 0 && (
+                  <button
+                    onClick={async () => {
+                      const ok = await shareCart(
+                        cart.map((i) => ({ ...i, product: { ...i.product, priceText: formatPrice(i.product.price * i.qty) } })),
+                        {
+                        storeName: `${settings?.siteName || 'Ciar'} ${settings?.siteSuffix || 'VIP'}`,
+                        totalText: formatPrice(cartSubtotal),
+                        message: t('common.shareCart'),
+                        toast,
+                        copiedMsg: t('common.cartShared')
+                      })
+                      if (!ok) toast(t('common.cartShared'), 'info')
+                    }}
+                    className="p-2 text-slate-500 hover:text-brand-600 transition-colors"
+                    aria-label={t('common.shareCart')}
+                    title={t('common.shareCart')}
+                  >
+                    <Icon name="share" size={18} />
+                  </button>
+                )}
+                <button onClick={() => setCartOpen(false)} className="p-2 text-slate-500 hover:text-midnight-900 dark:hover:text-white transition-colors" aria-label="Close">
+                  <Icon name="close" size={22} />
+                </button>
+              </div>
             </div>
 
             {/* Recently viewed — products browsed on top */}
@@ -125,13 +148,14 @@ export default function CartDrawer() {
                             )}
                             <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700" dir="ltr" title={t('invoice.sku')}>#{skuFor(item.product)}</span>
                           </div>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => shareProductLink(item.product, { priceText: formatPrice(item.product.price), toast, copiedMsg: t('common.linkCopied') })}
-                              className="p-1.5 text-slate-300 hover:text-brand-600 transition-colors"
+                              className="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-brand-400 hover:text-brand-600 transition-colors"
                               aria-label={t('common.shareProduct')}
                             >
-                              <Icon name="share" size={15} />
+                              <Icon name="share" size={12} />
+                              {t('common.share')}
                             </button>
                             <button onClick={() => removeFromCart(item.id)} className="p-1.5 text-slate-300 hover:text-red-600 transition-colors" aria-label="Remove">
                               <Icon name="trash" size={16} />
@@ -208,7 +232,7 @@ export default function CartDrawer() {
                       })
                       if (!ok) toast(t('common.cartShared'), 'info')
                     }}
-                    className="w-full py-2.5 mt-2 text-sm font-semibold text-midnight-900 hover:text-brand-600 transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full py-3 mt-3 rounded-full border border-slate-200 text-sm font-semibold text-midnight-900 hover:border-brand-400 hover:text-brand-600 transition-colors flex items-center justify-center gap-1.5"
                   >
                     <Icon name="share" size={14} />
                     {t('common.shareCart')}
