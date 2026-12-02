@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../context/StoreContext.jsx'
 import Icon from './Icons.jsx'
-import { closeShareModal } from '../utils/share.js'
+import { closeShareModal, onShareStateChange } from '../utils/share.js'
 
 // Modern share modal with WhatsApp, Telegram, Facebook, X, Copy options.
 export default function ShareModal() {
@@ -11,7 +11,6 @@ export default function ShareModal() {
   const [data, setData] = useState(null)
 
   useEffect(() => {
-    const { onShareStateChange } = require('../utils/share.js')
     const unsub = onShareStateChange(setData)
     return unsub
   }, [])
@@ -47,9 +46,21 @@ export default function ShareModal() {
       share: () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank')
     },
     {
+      name: 'Instagram',
+      icon: 'instagram',
+      color: 'bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400',
+      share: () => window.open(`https://www.instagram.com/`, '_blank')
+    },
+    {
+      name: 'Snapchat',
+      icon: 'camera',
+      color: 'bg-yellow-400',
+      share: () => window.open(`https://www.snapchat.com/scan`, '_blank')
+    },
+    {
       name: t('common.copy'),
       icon: 'copy',
-      color: 'bg-slate-200 text-slate-700',
+      color: 'bg-slate-100 text-slate-700',
       share: async () => {
         try {
           await navigator.clipboard.writeText(fullText)
@@ -62,29 +73,40 @@ export default function ShareModal() {
   ]
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-sm bg-white rounded-3xl shadow-lift overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+      <div className="w-full sm:max-w-md bg-white sm:rounded-3xl rounded-t-3xl shadow-lift overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-0 fade-in duration-300">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="text-lg font-bold text-midnight-900">{t('common.share')}</h3>
-          <button onClick={closeShareModal} className="p-2 text-slate-400 hover:text-midnight-900 transition-colors">
+          <button onClick={closeShareModal} className="p-2 -mr-2 text-slate-400 hover:text-midnight-900 transition-colors rounded-full hover:bg-slate-100">
             <Icon name="close" size={20} />
           </button>
         </div>
+
+        {/* Content */}
         <div className="p-6">
-          <p className="text-sm text-slate-500 mb-4 line-clamp-2">{title}</p>
-          <div className="grid grid-cols-5 gap-3">
+          <p className="text-sm text-slate-500 mb-5 line-clamp-2">{title}</p>
+
+          {/* Platforms grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {platforms.map((p) => (
               <button
                 key={p.name}
                 onClick={p.share}
-                className="flex flex-col items-center gap-2"
+                className="flex items-center gap-3 p-4 rounded-2xl border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all active:scale-[0.98]"
               >
-                <div className={`h-12 w-12 rounded-2xl ${p.color} flex items-center justify-center text-white shadow-sm transition-transform active:scale-95`}>
-                  <Icon name={p.icon} size={20} />
+                <div className={`h-11 w-11 rounded-xl ${p.color} flex items-center justify-center text-white shadow-sm shrink-0`}>
+                  <Icon name={p.icon} size={22} />
                 </div>
-                <span className="text-[10px] font-medium text-slate-600">{p.name}</span>
+                <span className="text-sm font-semibold text-midnight-900">{p.name}</span>
               </button>
             ))}
+          </div>
+
+          {/* Preview */}
+          <div className="mt-5 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">{t('common.preview')}</p>
+            <p className="text-xs text-slate-600 line-clamp-3 whitespace-pre-wrap">{fullText}</p>
           </div>
         </div>
       </div>

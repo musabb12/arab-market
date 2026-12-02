@@ -809,7 +809,8 @@ export default {
     terms: 'Terms of Sale: All products are 100% authentic. Returns accepted within 14 days of receipt in original condition. Prices include applicable taxes as per local regulations.',
     print: 'Print Invoice',
     download: 'Download invoice',
-    share: 'Share'
+    share: 'Share',
+    preview: 'Message preview'
   },
   footer: {
     about: 'About Ciar VIP',
