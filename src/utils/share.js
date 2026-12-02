@@ -13,13 +13,9 @@ export async function shareProductLink(product, { priceText = '', toast, copiedM
       return true
     }
   } catch { /* dismissed or unsupported */ }
-  try {
-    await navigator.clipboard.writeText(`${text}\n${url}`)
-    if (toast && copiedMsg) toast(copiedMsg)
-    return true
-  } catch {
-    return false
-  }
+  // Open share modal as fallback
+  openShareModal({ title: product.name, text, url, toast, copiedMsg })
+  return true
 }
 
 export async function shareCart(items, { storeName = '', totalText = '', cartUrl, toast, message, copiedMsg } = {}) {
@@ -32,11 +28,29 @@ export async function shareCart(items, { storeName = '', totalText = '', cartUrl
       return true
     }
   } catch { /* dismissed or unsupported */ }
-  try {
-    await navigator.clipboard.writeText(text)
-    if (toast && copiedMsg) toast(copiedMsg)
-    return true
-  } catch {
-    return false
-  }
+  openShareModal({ title: storeName || 'Cart', text, url, toast, copiedMsg })
+  return true
+}
+
+// Share modal state and component
+let shareState = null
+const listeners = new Set()
+
+export function getShareState() {
+  return shareState
+}
+
+export function closeShareModal() {
+  shareState = null
+  listeners.forEach((fn) => fn(null))
+}
+
+function openShareModal(opts) {
+  shareState = opts
+  listeners.forEach((fn) => fn(opts))
+}
+
+export function onShareStateChange(fn) {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
 }

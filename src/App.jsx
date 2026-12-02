@@ -6,6 +6,7 @@ import Footer from './components/Footer.jsx'
 import MobileBottomNav from './components/MobileBottomNav.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import Toasts from './components/Toasts.jsx'
+import ShareModal from './components/ShareModal.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import ChatWidget from './components/ChatWidget.jsx'
 import WhatsAppFloat from './components/WhatsAppFloat.jsx'
@@ -110,6 +111,7 @@ function StorefrontLayout() {
       {siteData?.settings?.chatEnabled !== false && <ChatWidget />}
       {siteData?.settings?.whatsappEnabled !== false && <WhatsAppFloat />}
       <Toasts />
+      <ShareModal />
     </Layout>
   )
 }
