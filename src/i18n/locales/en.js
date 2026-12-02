@@ -168,6 +168,8 @@ export default {
     addToCart: 'Add to cart',
     shareCart: 'Share cart',
     cartShared: 'Cart contents copied — share it with anyone',
+    share: 'Share',
+    preview: 'Message preview',
     darkMode: 'Dark mode',
     lightMode: 'Light mode',
     toggleTheme: 'Toggle theme',
@@ -809,8 +811,6 @@ export default {
     terms: 'Terms of Sale: All products are 100% authentic. Returns accepted within 14 days of receipt in original condition. Prices include applicable taxes as per local regulations.',
     print: 'Print Invoice',
     download: 'Download invoice',
-    share: 'Share',
-    preview: 'Message preview'
   },
   footer: {
     about: 'About Ciar VIP',
