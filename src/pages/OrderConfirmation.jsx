@@ -54,7 +54,7 @@ export default function OrderConfirmation() {
   const country = findCountry(addr.country)
   const countryName = country ? countryLabel(country, i18n.language) : addr.country
   const storeName = `${settings?.siteName || 'Ciar'} ${settings?.siteSuffix || 'VIP'}`
-  const accentColor = settings?.accentColor || '#0f2137'
+  const accentColor = '#111111'
   const brandColor = settings?.brandColor || '#e04418'
 
   const subtotal = order.subtotal || order.items?.reduce((s, i) => s + (i.product?.price || 0) * i.qty, 0) || 0
@@ -72,7 +72,7 @@ export default function OrderConfirmation() {
       <div className="mx-auto w-full max-w-[10.5cm] bg-white shadow-soft print:shadow-none border border-slate-200 print:border-0">
 
         {/* Accent top bar */}
-        <div className="h-1.5 w-full" style={{ background: `linear-gradient(90deg, ${brandColor}, ${accentColor})` }} />
+        <div className="h-1.5 w-full" style={{ background: brandColor }} />
 
         {/* Header */}
         <div className="flex items-start justify-between px-5 pt-4 pb-3">
@@ -146,7 +146,7 @@ export default function OrderConfirmation() {
             <div className="flex justify-between"><span className="text-slate-500">{t('invoice.shipping')}</span><span className="font-medium text-midnight-900">{formatPrice(shipping)}</span></div>
             {tax > 0 && <div className="flex justify-between"><span className="text-slate-500">{t('invoice.tax')}</span><span className="font-medium text-midnight-900">{formatPrice(tax)}</span></div>}
             {discount > 0 && (
-              <div className="flex justify-between text-emerald-600"><span>{t('invoice.discount')}</span><span>-{formatPrice(discount)}</span></div>
+              <div className="flex justify-between" style={{ color: brandColor }}><span>{t('invoice.discount')}</span><span>-{formatPrice(discount)}</span></div>
             )}
             <div className="mt-1.5 flex justify-between border-t border-slate-200 pt-1.5 text-[12.5px] font-bold">
               <span style={{ color: accentColor }}>{t('invoice.total')}</span>
@@ -163,7 +163,7 @@ export default function OrderConfirmation() {
           </div>
           <div className="mt-0.5 flex justify-between">
             <span className="text-slate-400">{t('invoice.paymentStatus')}</span>
-            <span className={`font-bold ${order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
+            <span className={`font-bold ${order.paymentStatus === 'paid' ? 'text-midnight-900' : ''}`} style={order.paymentStatus !== 'paid' ? { color: brandColor } : undefined}>
               {t(`paymentStatus.${order.paymentStatus || 'pending'}`)}
             </span>
           </div>
