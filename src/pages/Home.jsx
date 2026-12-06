@@ -340,6 +340,7 @@ export default function Home() {
       )}
 
       {/* WORLDS OF LUXURY */}
+      {settings?.homeShowSpotlight !== false && (
       <section className="py-10 md:py-14">
         <div className="max-w-7xl mx-auto px-4">
           <HomeTitle title={t('home.spotlightTitle')} />
@@ -369,6 +370,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* AD — home middle */}
       <section className="py-6 md:py-8">
@@ -584,6 +586,7 @@ export default function Home() {
       )}
 
       {/* TESTIMONIALS */}
+      {settings?.homeShowTestimonials !== false && (
       <section className="py-16 md:py-20 bg-slate-50 dark:bg-midnight-900/40">
         <div className="max-w-7xl mx-auto px-4">
           <SectionHeader title={t('home.testimonialsTitle')} subtitle={t('home.testimonialsSubtitle')} />
@@ -615,6 +618,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* APP + TRUST */}
       <section className="py-16 md:py-20 bg-white dark:bg-midnight-950 overflow-hidden">
@@ -677,7 +681,7 @@ export default function Home() {
       </section>
 
       {/* RARE MAISONS */}
-      {rareBrands.length > 0 && (
+      {rareBrands.length > 0 && settings?.homeShowRareBrands !== false && (
         <section className="py-10 md:py-14 bg-midnight-950 relative overflow-hidden">
           <div className="pointer-events-none absolute -top-32 start-1/3 h-72 w-72 rounded-full bg-amber-500/10 blur-3xl" />
           <div className="relative max-w-7xl mx-auto px-4">
@@ -708,6 +712,7 @@ export default function Home() {
       )}
 
       {/* PAYMENT METHODS */}
+      {settings?.homeShowPayments !== false && (
       <section className="relative py-14 md:py-20 overflow-hidden bg-slate-50 dark:bg-midnight-900/40 border-y border-slate-100 dark:border-white/5">
         <div
           className="pointer-events-none absolute -top-24 end-0 w-[28rem] h-[28rem] rounded-full blur-3xl opacity-30"
@@ -798,6 +803,7 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+      )}
 
       {/* AD — home bottom */}
       <section className="py-8 md:py-10 bg-slate-50 dark:bg-midnight-900/40">

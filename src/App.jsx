@@ -83,6 +83,8 @@ import SystemSettingsTab from './admin/tabs/SystemSettings.jsx'
 
 function MaintenanceScreen() {
   const { t } = useTranslation()
+  const { siteData } = useStore()
+  const msg = siteData?.settings?.maintenanceMessage
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-midnight-950 px-6 text-center text-white">
       <span className="mb-8 flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-600 shadow-glow">
@@ -90,7 +92,7 @@ function MaintenanceScreen() {
       </span>
       <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.3em] text-brand-400">Ciar VIP</p>
       <h1 className="font-display text-4xl md:text-5xl font-semibold mb-4">{t('maintenance.title')}</h1>
-      <p className="max-w-md text-sm leading-relaxed text-slate-300">{t('maintenance.text')}</p>
+      <p className="max-w-md text-sm leading-relaxed text-slate-300">{msg || t('maintenance.text')}</p>
     </div>
   )
 }

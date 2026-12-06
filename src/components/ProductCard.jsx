@@ -134,7 +134,7 @@ export default function ProductCard({ product, index = 0 }) {
           </button>
         </div>
         <span className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700" dir="ltr" title={t('invoice.sku')}>#{skuFor(product)}</span>
-        {product.rating > 0 && (
+        {product.rating > 0 && settings?.productCardShowRating !== false && (
           <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-400">
             <Icon name="star" size={11} className="fill-amber-400 text-amber-400" strokeWidth={0} />
             <span className="font-semibold text-slate-600 dark:text-slate-300">{product.rating.toFixed(1)}</span>

@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { useStore } from '../../context/StoreContext.jsx'
-import { SectionTitle, Card, Toggle, Button, inputClass } from '../ui.jsx'
+import { SectionTitle, Card, Toggle, Button, Field, Textarea, inputClass } from '../ui.jsx'
 import Icon from '../../components/Icons.jsx'
 
 function SettingRow({ icon, title, hint, checked, onChange, warn = false }) {
@@ -153,6 +153,16 @@ export default function SystemSettings() {
             checked={settings.requireLogin !== false}
             onChange={(v) => set('requireLogin', v)}
           />
+          {maintenance && (
+            <Field label={t('admin.system.maintenanceMessage')} hint={t('admin.system.maintenanceMessageHint')}>
+              <Textarea
+                rows={2}
+                value={settings.maintenanceMessage || ''}
+                onChange={(e) => set('maintenanceMessage', e.target.value, true)}
+                placeholder={t('admin.system.maintenanceMessagePlaceholder')}
+              />
+            </Field>
+          )}
           <SettingRow
             icon="sparkle"
             title={t('admin.system.allowSignup')}
@@ -191,6 +201,44 @@ export default function SystemSettings() {
             min={2}
             max={6}
             onChange={(v) => set('maxCompare', v, true)}
+          />
+        </GroupCard>
+
+        <GroupCard icon="layoutGrid" title={t('admin.system.storefront')} hint={t('admin.system.storefrontHint')}>
+          <SettingRow
+            icon="star"
+            title={t('admin.system.showTestimonials')}
+            hint={t('admin.system.showTestimonialsHint')}
+            checked={settings.homeShowTestimonials !== false}
+            onChange={(v) => set('homeShowTestimonials', v)}
+          />
+          <SettingRow
+            icon="tag"
+            title={t('admin.system.showRareBrands')}
+            hint={t('admin.system.showRareBrandsHint')}
+            checked={settings.homeShowRareBrands !== false}
+            onChange={(v) => set('homeShowRareBrands', v)}
+          />
+          <SettingRow
+            icon="creditCard"
+            title={t('admin.system.showPayments')}
+            hint={t('admin.system.showPaymentsHint')}
+            checked={settings.homeShowPayments !== false}
+            onChange={(v) => set('homeShowPayments', v)}
+          />
+          <SettingRow
+            icon="sparkle"
+            title={t('admin.system.showSpotlight')}
+            hint={t('admin.system.showSpotlightHint')}
+            checked={settings.homeShowSpotlight !== false}
+            onChange={(v) => set('homeShowSpotlight', v)}
+          />
+          <SettingRow
+            icon="star"
+            title={t('admin.system.showRatings')}
+            hint={t('admin.system.showRatingsHint')}
+            checked={settings.productCardShowRating !== false}
+            onChange={(v) => set('productCardShowRating', v)}
           />
         </GroupCard>
 
