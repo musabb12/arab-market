@@ -41,11 +41,13 @@ export const COUNTRIES = [
   'Canada', 'Australia', 'Mexico', 'Egypt', 'Morocco', 'South Korea', 'Singapore'
 ]
 
-// Warehouse-facing serial number. Matches the server's productSku fallback:
-// explicit sku when set, otherwise a stable CV-{id tail} derived code.
+// Warehouse-facing serial number: category letter + short numeric code.
+// Examples: A1234, P5678, S8901
 export function skuFor(product) {
   if (!product) return '—'
   if (product.sku) return product.sku
-  const tail = String(product.id || '').slice(-6).toUpperCase()
-  return tail ? `CV-${tail}` : '—'
+  const id = String(product.id || '')
+  const tail = id.slice(-4).padStart(4, '0')
+  const letter = product.category ? (String(product.category).charAt(0).toUpperCase()) : 'P'
+  return `${letter}${tail}`
 }

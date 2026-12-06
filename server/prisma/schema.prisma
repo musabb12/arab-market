@@ -130,6 +130,7 @@ model Order {
   total           Float
   currency        String   @default("USD")
   couponCode      String?
+  notes           String   @default("")
   shippingAddress String   @default("{}")
   deliveryMethod  String   @default("standard")
   createdAt       DateTime @default(now())

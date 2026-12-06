@@ -69,8 +69,8 @@ export default function OrderConfirmation() {
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 px-4 print:bg-white print:py-2 print:px-0 print-area">
-      {/* Invoice — half A4 (~10.5cm) */}
-      <div className="mx-auto w-full max-w-[10.5cm] bg-white shadow-soft print:shadow-none border border-slate-200 print:border-0">
+      {/* Invoice — half A4 (~10.5cm) - slightly smaller */}
+      <div className="mx-auto w-full max-w-[9.5cm] bg-white shadow-soft print:shadow-none border border-slate-200 print:border-0 scale-95 print:scale-100 origin-top">
 
         {/* Header */}
         <div className="px-5 pt-6 pb-4 text-center border-b-2" style={{ borderColor: accentColor }}>
@@ -178,6 +178,11 @@ export default function OrderConfirmation() {
         <div className="border-t border-slate-200 px-4 py-3 text-[10px]">
           <div className="flex justify-between"><span className="text-slate-400">{t('invoice.method')}</span><span className="font-semibold text-midnight-900">{t(`paymentMethod.${order.paymentMethod || 'cod'}`)}</span></div>
           <div className="mt-0.5 flex justify-between"><span className="text-slate-400">{t('invoice.paymentStatus')}</span><span className={`font-bold ${order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>{t(`paymentStatus.${order.paymentStatus || 'pending'}`)}</span></div>
+          {order.notes && (
+            <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded text-[9px] text-amber-800 leading-snug">
+              <span className="font-bold">{t('invoice.notes')}:</span> {order.notes}
+            </div>
+          )}
           <div className="mt-3 border-t border-dashed border-slate-300 pt-2.5 text-center">
             <p className="text-[10px] font-semibold text-slate-500">{t('invoice.thankYou')}</p>
             <p className="mt-1.5 text-[8.5px] leading-relaxed text-slate-400">{t('invoice.terms')}</p>

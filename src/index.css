@@ -356,7 +356,7 @@ html[data-theme='dark'] .dark\:text-slate-400 {
 
 /* Print: only the .print-area (warehouse pick ticket) is visible */
 @media print {
-  @page { margin: 8mm; }
+  @page { margin: 6mm; }
   body * {
     visibility: hidden;
   }
@@ -372,5 +372,31 @@ html[data-theme='dark'] .dark\:text-slate-400 {
   }
   .print\:hidden {
     display: none !important;
+  }
+  /* Force pure black for text on print */
+  .print-area {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-area *,
+  .print-area *::before,
+  .print-area *::after {
+    color: #000 !important;
+    border-color: #000 !important;
+  }
+  .print-area .text-midnight-900,
+  .print-area .text-brand-600,
+  .print-area .text-emerald-600,
+  .print-area .text-red-600,
+  .print-area .text-amber-600 {
+    color: #000 !important;
+  }
+  .print-area .bg-midnight-900,
+  .print-area .bg-brand-600,
+  .print-area .bg-emerald-600,
+  .print-area .bg-red-600,
+  .print-area .bg-amber-600 {
+    background-color: #000 !important;
+    color: #fff !important;
   }
 }

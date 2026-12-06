@@ -794,6 +794,7 @@ export default {
     shipTo: 'Ship To',
     paymentStatus: 'Payment Status',
     method: 'Method',
+    notes: 'Notes',
     estimatedDelivery: 'Estimated Delivery',
     items: 'Items',
     item: 'Item',

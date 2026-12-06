@@ -1007,6 +1007,7 @@ export default {
     shipTo: 'الشحن إلى',
     paymentStatus: 'حالة الدفع',
     method: 'طريقة الدفع',
+    notes: 'ملاحظات',
     estimatedDelivery: 'التوصيل المتوقع',
     items: 'المنتجات',
     item: 'المنتج',

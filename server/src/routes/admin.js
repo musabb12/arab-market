@@ -162,7 +162,7 @@ router.post('/products', async (req, res) => {
   const images = Array.isArray(d.images) && d.images.length ? d.images : [d.image].filter(Boolean)
   const product = await prisma.product.create({
     data: {
-      sku: d.sku || generateSku(),
+      sku: d.sku || generateSku(d.category || d.categoryId),
       name: d.name,
       brandId: d.brand || d.brandId || '',
       categoryId: d.category || d.categoryId || '',
@@ -190,9 +190,11 @@ router.patch('/products/:id', async (req, res) => {
   const parsed = productPatchSchema.safeParse(req.body)
   if (!parsed.success) return badRequest(res, parsed)
   const d = parsed.data
+  const existing = await prisma.product.findUnique({ where: { id: req.params.id } })
+  const catId = d.category || d.categoryId || existing?.categoryId || ''
   const data = {
     ...(d.name != null ? { name: d.name } : {}),
-    ...(d.sku != null ? { sku: d.sku || generateSku() } : {}),
+    ...(d.sku != null ? { sku: d.sku || generateSku(catId) } : {}),
     ...(d.price != null ? { price: Number(d.price) } : {}),
     ...(d.originalPrice != null ? { originalPrice: Number(d.originalPrice) || null } : {}),
     ...(d.stock != null ? { stock: Number(d.stock) } : {}),
