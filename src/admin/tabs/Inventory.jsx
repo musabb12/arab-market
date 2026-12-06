@@ -5,7 +5,7 @@ import { SectionTitle, Card, Stat, Badge, TextInput, Select, Button, Field, Empt
 import Icon from '../../components/Icons.jsx'
 import DispatchVoucher from '../DispatchVoucher.jsx'
 import { catName } from '../../utils/catalog.js'
-import { formatDate } from '../../utils/helpers.js'
+import { formatDate, skuFor } from '../../utils/helpers.js'
 
 const DEFAULT_MIN = 5
 const stockOf = (p) => Math.max(0, Math.floor(Number(p.stock) || 0))
@@ -22,6 +22,10 @@ export default function Inventory() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [sort, setSort] = useState('deficit')
   const [dispatchView, setDispatchView] = useState(null)
+  const [tab, setTab] = useState('stock')
+  const [selIds, setSelIds] = useState(() => new Set())
+  const [bulkQty, setBulkQty] = useState('')
+  const [bulkBusy, setBulkBusy] = useState(false)
 
   const thresholds = siteData.inventory?.thresholds || {}
   const minFor = (id) => thresholds[id] ?? DEFAULT_MIN
@@ -120,7 +124,15 @@ export default function Inventory() {
   }
 
   const rows = useMemo(() => {
-    let list = selected.items.filter((p) => !q.trim() || p.name?.toLowerCase().includes(q.trim().toLowerCase()))
+    let list = selected.items.filter((p) => {
+      const needle = q.trim().toLowerCase()
+      if (!needle) return true
+      return (
+        p.name?.toLowerCase().includes(needle) ||
+        p.id?.toLowerCase().includes(needle) ||
+        skuFor(p).toLowerCase().includes(needle)
+      )
+    })
     if (statusFilter !== 'all') list = list.filter((p) => statusOf(p, productMin(p)).key === statusFilter)
     const by = {
       deficit: (a, b) => Math.max(0, productMin(b) - stockOf(b)) - Math.max(0, productMin(a) - stockOf(a)) || stockOf(a) - stockOf(b),
@@ -132,8 +144,67 @@ export default function Inventory() {
   }, [selected.items, q, statusFilter, sort, wh, thresholds])
 
   const healthPct = (n) => (selected.items.length ? Math.round((n / selected.items.length) * 100) : 0)
-  const log = (siteData.inventory?.log || []).slice(0, 8)
+  const log = siteData.inventory?.log || []
   const dispatches = siteData.inventory?.dispatches || []
+
+  // Sales velocity from real orders — powers "days of stock left" forecast
+  const sales = useMemo(() => {
+    const now = Date.now()
+    const map = {}
+    for (const o of siteData.orders || []) {
+      if (o.status === 'cancelled') continue
+      const d = new Date(o.date || o.createdAt || 0).getTime()
+      if (!d || now - d > 30 * 864e5) continue
+      for (const i of o.items || []) {
+        const pid = i.product?.id || i.id
+        if (!pid) continue
+        const e = map[pid] || (map[pid] = { d7: 0, d30: 0 })
+        e.d30 += i.qty || 1
+        if (now - d <= 7 * 864e5) e.d7 += i.qty || 1
+      }
+    }
+    return map
+  }, [siteData.orders])
+
+  const daysLeft = (p) => {
+    const s7 = sales[p.id]?.d7 || 0
+    const daily = s7 / 7
+    if (daily <= 0) return null
+    return Math.max(0, Math.floor(stockOf(p) / daily))
+  }
+
+  const toggleSel = (id) =>
+    setSelIds((prev) => {
+      const next = new Set(prev)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  const allRowIds = rows.map((p) => p.id)
+  const allChecked = allRowIds.length > 0 && allRowIds.every((id) => selIds.has(id))
+  const toggleAll = () =>
+    setSelIds((prev) => {
+      const next = new Set(prev)
+      if (allChecked) allRowIds.forEach((id) => next.delete(id))
+      else allRowIds.forEach((id) => next.add(id))
+      return next
+    })
+
+  const bulkApply = async (mode) => {
+    const qty = Math.max(0, Math.floor(Number(bulkQty) || 0))
+    if (!qty || !selIds.size) return
+    setBulkBusy(true)
+    try {
+      for (const p of allProducts.filter((x) => selIds.has(x.id))) {
+        const target = mode === 'set' ? qty : stockOf(p) + qty
+        await setStock(p, target, { silent: true })
+      }
+      toast(t('admin.inventory.bulkDone', { count: selIds.size, qty }))
+      setSelIds(new Set())
+      setBulkQty('')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
   const dispatchStats = {
     count: dispatches.length,
     pieces: dispatches.reduce((s, d) => s + (d.pieces || 0), 0),
@@ -152,6 +223,27 @@ export default function Inventory() {
         <Stat icon="close" label={t('admin.inventory.out')} value={global.out} color="bg-red-600" />
       </div>
 
+      {/* Sub-tabs */}
+      <div className="flex items-center gap-1 rounded-2xl bg-slate-100 p-1 w-fit mb-5">
+        {[
+          ['stock', 'box', t('admin.inventory.tabStock')],
+          ['dispatches', 'truck', t('admin.inventory.tabDispatches', { count: dispatchStats.count })],
+          ['log', 'chart', t('admin.inventory.tabLog')]
+        ].map(([k, icon, label]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+              tab === k ? 'bg-white text-midnight-900 shadow-sm' : 'text-slate-500 hover:text-midnight-900'
+            }`}
+          >
+            <Icon name={icon} size={14} />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'stock' && (<>
       {/* Stock health bar */}
       <Card className="mb-6" bodyClass="py-4">
         <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
@@ -215,40 +307,6 @@ export default function Inventory() {
         })}
       </div>
 
-      {/* صادر المخزون — سندات الصرف الصادرة مع الطلبات المشحونة */}
-      <Card
-        className="mb-6"
-        title={t('admin.inventory.dispatches')}
-        subtitle={t('admin.dispatch.count', { count: dispatchStats.count }) + ` · ${dispatchStats.pieces} ${t('admin.inventory.unitsShort')} · ${t('admin.dispatch.totalValue')}: ${formatPrice(dispatchStats.value)}`}
-      >
-        {dispatches.length === 0 ? (
-          <p className="text-sm text-slate-400 py-4 text-center">{t('admin.dispatch.empty')}</p>
-        ) : (
-          <div className="space-y-2">
-            {dispatches.slice(0, 10).map((d) => (
-              <div key={d.id} className="flex items-center gap-3 rounded-xl border border-slate-100 px-3.5 py-2.5 hover:border-emerald-200 transition-colors">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                  <Icon name="truck" size={16} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-midnight-900 font-mono" dir="ltr">#{String(d.orderId).slice(0, 12).toUpperCase()}</p>
-                  <p className="text-[10px] text-slate-400 truncate">
-                    {d.customer?.name || d.customer?.email || '—'} · {d.pieces} {t('admin.inventory.unitsShort')} · {formatDate(d.date)}
-                  </p>
-                </div>
-                <span className="text-xs font-bold text-midnight-900 whitespace-nowrap">{formatPrice(d.total)}</span>
-                <button
-                  onClick={() => setDispatchView(d)}
-                  className="flex items-center gap-1.5 rounded-lg bg-midnight-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-midnight-800 transition-colors"
-                >
-                  <Icon name="printer" size={12} /> {t('admin.dispatch.print')}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
       <Card
         title={selected.name}
         subtitle={`${sel.skus} ${t('admin.inventory.products')} · ${sel.units} ${t('admin.inventory.unitsShort')} · ${formatPrice(sel.value)}`}
@@ -266,6 +324,30 @@ export default function Inventory() {
           </div>
         }
       >
+        {/* Bulk actions */}
+        {selIds.size > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3">
+            <span className="text-xs font-bold text-brand-700">{t('admin.inventory.selected', { count: selIds.size })}</span>
+            <input
+              type="number"
+              min="0"
+              value={bulkQty}
+              onChange={(e) => setBulkQty(e.target.value)}
+              placeholder={t('admin.inventory.bulkQty')}
+              className="w-24 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-center outline-none focus:border-brand-400"
+            />
+            <Button size="sm" disabled={bulkBusy || !bulkQty} onClick={() => bulkApply('set')}>
+              {t('admin.inventory.bulkSet')}
+            </Button>
+            <Button variant="outline" size="sm" disabled={bulkBusy || !bulkQty} onClick={() => bulkApply('add')}>
+              <Icon name="plus" size={13} /> {t('admin.inventory.bulkAdd')}
+            </Button>
+            <button onClick={() => { setSelIds(new Set()); setBulkQty('') }} className="ms-auto text-xs font-semibold text-slate-500 hover:text-red-600">
+              {t('admin.inventory.clearSel')}
+            </button>
+          </div>
+        )}
+
         {/* Toolbar */}
         <div className="flex items-center gap-3 flex-wrap mb-4">
           <SearchInput value={q} onChange={setQ} placeholder={t('admin.inventory.searchProduct')} />
@@ -295,10 +377,14 @@ export default function Inventory() {
         ) : (
           <Table
             head={[
+              <button key="all" onClick={toggleAll} className={`flex h-4 w-4 items-center justify-center rounded border ${allChecked ? 'bg-brand-600 border-brand-600 text-white' : 'border-slate-300'}`} aria-label={t('admin.inventory.selectAll')}>
+                {allChecked && <Icon name="check" size={10} />}
+              </button>,
               t('admin.inventory.product'),
               t('admin.inventory.category'),
               t('admin.common.price'),
               t('admin.inventory.available'),
+              t('admin.inventory.salesDays'),
               t('admin.inventory.deficit'),
               t('admin.inventory.status'),
               t('admin.inventory.value')
@@ -308,16 +394,27 @@ export default function Inventory() {
               const m = productMin(p)
               const st = statusOf(p, m)
               const deficit = Math.max(0, m - stockOf(p))
+              const s7 = sales[p.id]?.d7 || 0
+              const dl = daysLeft(p)
               const cat = cats.find((c) => c.id === p.category)
               const maxBar = Math.max(m * 2, stockOf(p), 1)
               return (
                 <tr key={p.id} className={`transition-colors ${st.key === 'out' ? 'bg-red-50/50' : st.key === 'low' ? 'bg-amber-50/40' : 'hover:bg-slate-50/60'}`}>
+                  <td className="px-2 py-3">
+                    <button
+                      onClick={() => toggleSel(p.id)}
+                      className={`flex h-4 w-4 items-center justify-center rounded border ${selIds.has(p.id) ? 'bg-brand-600 border-brand-600 text-white' : 'border-slate-300'}`}
+                      aria-label={t('admin.inventory.selectAll')}
+                    >
+                      {selIds.has(p.id) && <Icon name="check" size={10} />}
+                    </button>
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3 min-w-48">
                       <img src={p.image} alt="" className="h-10 w-10 rounded-lg object-cover ring-1 ring-slate-100" />
                       <div className="min-w-0">
                         <p className="font-semibold text-midnight-900 truncate max-w-56">{p.name}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{p.id}</p>
+                        <p className="text-[10px] font-mono font-bold text-slate-500" dir="ltr">{skuFor(p)}</p>
                       </div>
                     </div>
                   </td>
@@ -350,8 +447,19 @@ export default function Inventory() {
                       </div>
                     </div>
                   </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <p className="text-xs font-bold text-midnight-900">{s7 > 0 ? `×${s7}` : '—'}</p>
+                    <p className={`text-[10px] font-semibold ${dl != null && dl <= 7 ? 'text-red-600' : dl != null && dl <= 14 ? 'text-amber-600' : 'text-slate-400'}`}>
+                      {dl == null ? t('admin.inventory.noSales') : dl === 0 ? t('admin.inventory.stockoutSoon') : t('admin.inventory.daysLeft', { count: dl })}
+                    </p>
+                  </td>
                   <td className="px-4 py-3">
-                    {deficit > 0 ? <span className="font-bold text-red-600">-{deficit}</span> : <span className="text-slate-300">—</span>}
+                    {deficit > 0 ? (
+                      <button onClick={() => setStock(p, m)} className="group flex items-center gap-1 font-bold text-red-600 hover:text-red-700" title={t('admin.inventory.restockToMin')}>
+                        -{deficit}
+                        <Icon name="refresh" size={11} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </button>
+                    ) : <span className="text-slate-300">—</span>}
                   </td>
                   <td className="px-4 py-3">
                     <Badge tone={st.tone}>{t(`admin.inventory.${st.key}`)}</Badge>
@@ -363,27 +471,73 @@ export default function Inventory() {
           </Table>
         )}
       </Card>
+      </>)}
 
-      {/* Stock movement log */}
-      {log.length > 0 && (
-        <Card className="mt-6" title={t('admin.inventory.movements')} subtitle={t('admin.inventory.movementsHint')}>
-          <div className="grid md:grid-cols-2 gap-2">
-            {log.map((e) => (
-              <div key={e.id} className="flex items-center gap-3 rounded-xl border border-slate-50 px-3.5 py-2.5">
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${e.delta > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
-                  <Icon name={e.delta > 0 ? 'plus' : 'minus'} size={14} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-midnight-900 truncate">{e.name}</p>
-                  <p className="text-[10px] text-slate-400">{new Date(e.at).toLocaleString()}</p>
+      {/* صادر المخزون — سندات الصرف */}
+      {tab === 'dispatches' && (
+        <Card
+          title={t('admin.inventory.dispatches')}
+          subtitle={t('admin.dispatch.count', { count: dispatchStats.count }) + ` · ${dispatchStats.pieces} ${t('admin.inventory.unitsShort')} · ${t('admin.dispatch.totalValue')}: ${formatPrice(dispatchStats.value)}`}
+        >
+          {dispatches.length === 0 ? (
+            <div className="py-10 text-center">
+              <Icon name="truck" size={36} className="mx-auto text-slate-200 mb-3" />
+              <p className="text-sm text-slate-400">{t('admin.dispatch.empty')}</p>
+            </div>
+          ) : (
+            <div className="max-h-[560px] overflow-y-auto space-y-2 pe-1">
+              {dispatches.map((d) => (
+                <div key={d.id} className="flex items-center gap-3 rounded-xl border border-slate-100 px-3.5 py-2.5 hover:border-emerald-200 transition-colors">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                    <Icon name="truck" size={16} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-midnight-900 font-mono" dir="ltr">#{String(d.orderId).slice(0, 12).toUpperCase()}</p>
+                    <p className="text-[10px] text-slate-400 truncate">
+                      {d.customer?.name || d.customer?.email || '—'} · {d.pieces} {t('admin.inventory.unitsShort')} · {formatDate(d.date)}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-midnight-900 whitespace-nowrap">{formatPrice(d.total)}</span>
+                  <button
+                    onClick={() => setDispatchView(d)}
+                    className="flex items-center gap-1.5 rounded-lg bg-midnight-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-midnight-800 transition-colors"
+                  >
+                    <Icon name="printer" size={12} /> {t('admin.dispatch.print')}
+                  </button>
                 </div>
-                <div className="text-end shrink-0">
-                  <p className={`text-xs font-bold ${e.delta > 0 ? 'text-emerald-600' : 'text-red-600'}`}>{e.delta > 0 ? '+' : ''}{e.delta}</p>
-                  <p className="text-[10px] text-slate-400">→ {e.stock}</p>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* حركات المخزون — سجل كامل */}
+      {tab === 'log' && (
+        <Card title={t('admin.inventory.movements')} subtitle={t('admin.inventory.movementsHint')}>
+          {log.length === 0 ? (
+            <div className="py-10 text-center">
+              <Icon name="chart" size={36} className="mx-auto text-slate-200 mb-3" />
+              <p className="text-sm text-slate-400">{t('admin.inventory.logEmpty')}</p>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-2">
+              {log.map((e) => (
+                <div key={e.id} className="flex items-center gap-3 rounded-xl border border-slate-50 px-3.5 py-2.5">
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${e.delta > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                    <Icon name={e.delta > 0 ? 'plus' : 'minus'} size={14} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-midnight-900 truncate">{e.name}</p>
+                    <p className="text-[10px] text-slate-400">{new Date(e.at).toLocaleString()}</p>
+                  </div>
+                  <div className="text-end shrink-0">
+                    <p className={`text-xs font-bold ${e.delta > 0 ? 'text-emerald-600' : 'text-red-600'}`}>{e.delta > 0 ? '+' : ''}{e.delta}</p>
+                    <p className="text-[10px] text-slate-400">→ {e.stock}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </Card>
       )}
 
