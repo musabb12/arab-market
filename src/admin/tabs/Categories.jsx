@@ -151,7 +151,9 @@ export default function Categories() {
               <TextInput value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} />
             </Field>
           </div>
-          <ImageUploader label={t('admin.common.image')} value={form.image} onChange={(url) => setForm({ ...form, image: url })} />
+          <ImageUploader label={t('admin.common.image')} value={form.image} onChange={(url) => setForm({ ...form, image: url })}
+            media="any"
+          />
           <Field label={t('admin.categories.subcategories')} hint={t('admin.categories.subcategoriesHint')}>
             <Textarea rows={2} value={form.subcategories} onChange={(e) => setForm({ ...form, subcategories: e.target.value })} />
           </Field>

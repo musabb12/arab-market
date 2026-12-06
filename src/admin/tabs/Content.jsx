@@ -79,7 +79,9 @@ export default function Content() {
                   <img src={s.image} alt="" className="h-28 w-full object-cover rounded-xl" />
                 </div>
                 <div className="md:col-span-2">
-                  <ImageUploader label={t('admin.common.image')} value={s.image} onChange={(url) => setSlide(s.id, { image: url })} />
+                  <ImageUploader label={t('admin.common.image')} value={s.image} onChange={(url) => setSlide(s.id, { image: url })}
+            media="any"
+          />
                 </div>
                 <Field label={t('admin.content.titleLabel')}><TextInput value={s.title} onChange={(e) => setSlide(s.id, { title: e.target.value })} /></Field>
                 <Field label={t('admin.content.titleAr')}><TextInput value={s.titleAr || ''} onChange={(e) => setSlide(s.id, { titleAr: e.target.value })} /></Field>
@@ -146,7 +148,9 @@ export default function Content() {
             <Field label={t('admin.content.subtitleLabel')}><Textarea rows={2} value={content.promo.subtitle} onChange={(e) => setContent({ promo: { ...content.promo, subtitle: e.target.value } })} /></Field>
             <Field label={t('admin.content.subtitleAr')}><Textarea rows={2} value={content.promo.subtitleAr || ''} onChange={(e) => setContent({ promo: { ...content.promo, subtitleAr: e.target.value } })} /></Field>
             <div className="md:col-span-2">
-              <ImageUploader label={t('admin.common.image')} value={content.promo.image} onChange={(url) => setContent({ promo: { ...content.promo, image: url } })} />
+              <ImageUploader label={t('admin.common.image')} value={content.promo.image} onChange={(url) => setContent({ promo: { ...content.promo, image: url } })}
+            media="any"
+          />
             </div>
           </div>
         </Card>

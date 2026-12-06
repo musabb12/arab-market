@@ -124,7 +124,9 @@ export default function Sellers() {
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label={t('admin.sellers.storeName')}><TextInput value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
             <div className="sm:col-span-2">
-              <ImageUploader label={t('admin.common.image')} value={form.image} onChange={(url) => setForm({ ...form, image: url })} />
+              <ImageUploader label={t('admin.common.image')} value={form.image} onChange={(url) => setForm({ ...form, image: url })}
+            media="any"
+          />
             </div>
             <Field label={t('admin.reviews.rating')}><TextInput type="number" step="0.1" min="0" max="5" value={form.rating} onChange={(e) => setForm({ ...form, rating: Number(e.target.value) })} /></Field>
             <Field label={t('admin.sellers.commission')}><TextInput type="number" value={form.commissionRate} onChange={(e) => setForm({ ...form, commissionRate: Number(e.target.value) })} /></Field>

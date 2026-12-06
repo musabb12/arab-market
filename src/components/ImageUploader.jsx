@@ -1,8 +1,15 @@
 import React, { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from './Icons.jsx'
-import { uploadImageFile, uploadImageFiles, uploadVideoFile, uploadVideoFiles } from '../utils/imageUpload.js'
-import { videoThumb, videoKind } from '../utils/video.js'
+import { uploadImageFile, uploadVideoFile } from '../utils/imageUpload.js'
+import { videoThumb, videoKind, youtubeId, vimeoId } from '../utils/video.js'
+
+const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv|ogg)(\?.*)?$/i
+
+function looksLikeVideo(src) {
+  const s = String(src || '')
+  return s.startsWith('data:video/') || VIDEO_EXT.test(s) || Boolean(youtubeId(s) || vimeoId(s))
+}
 
 function parseList(value, values, multiple) {
   if (multiple) {
@@ -42,6 +49,13 @@ export default function ImageUploader({
   const [error, setError] = useState('')
 
   const isVideo = media === 'video'
+  const isAny = media === 'any'
+  const fileOk = (f) => {
+    const ty = f?.type || ''
+    if (isVideo) return ty.startsWith('video/')
+    if (isAny) return ty.startsWith('image/') || ty.startsWith('video/')
+    return ty.startsWith('image/')
+  }
   const list = parseList(value, values, multiple)
 
   const emit = (nextList) => {
@@ -55,18 +69,17 @@ export default function ImageUploader({
   }
 
   const handleFiles = async (fileList) => {
-    const files = Array.from(fileList || []).filter((f) => f.type?.startsWith(isVideo ? 'video/' : 'image/'))
+    const files = Array.from(fileList || []).filter(fileOk)
     if (!files.length) return
     setBusy(true)
     setError('')
     try {
-      if (multiple) {
-        const uploaded = isVideo ? await uploadVideoFiles(files) : await uploadImageFiles(files)
-        emit([...list, ...uploaded])
-      } else {
-        const url = isVideo ? await uploadVideoFile(files[0]) : await uploadImageFile(files[0])
-        emit([url])
+      const uploaded = []
+      for (const f of files) {
+        const isVid = f.type?.startsWith('video/')
+        uploaded.push(isVid ? await uploadVideoFile(f) : await uploadImageFile(f))
       }
+      emit(multiple ? [...list, ...uploaded] : uploaded.slice(0, 1))
     } catch (err) {
       setError(err?.message || t('common.uploadFailed', { defaultValue: 'Upload failed' }))
     } finally {
@@ -102,6 +115,12 @@ export default function ImageUploader({
         ? t('common.addMoreVideos', { defaultValue: 'Add more videos' })
         : t('common.uploadVideos', { defaultValue: 'Upload videos' }))
       : t('common.uploadVideo', { defaultValue: 'Upload video' }))
+    : isAny
+      ? (multiple
+        ? (list.length
+          ? t('common.addMoreMedia', { defaultValue: 'Add more media' })
+          : t('common.uploadMedia', { defaultValue: 'Upload media' }))
+        : t('common.uploadMedia', { defaultValue: 'Upload from device' }))
     : multiple
       ? (list.length
         ? t('common.addMoreImages', { defaultValue: 'Add more photos' })
@@ -158,16 +177,20 @@ export default function ImageUploader({
               ? (multiple
                 ? t('common.uploadHintVideoMultiple', { defaultValue: 'MP4/WebM up to 60 MB, or paste YouTube / Vimeo / direct video links' })
                 : t('common.uploadHintVideo', { defaultValue: 'Drag & drop or choose a video (MP4, WebM)' }))
-              : (multiple
-                ? t('common.uploadHintMultiple', { defaultValue: 'Select or drag several images at once (JPG, PNG, WebP)' })
-                : t('common.uploadHint', { defaultValue: 'Drag & drop or choose a file (JPG, PNG, WebP)' })))}
+              : isAny
+                ? (multiple
+                  ? t('common.uploadHintAnyMultiple', { defaultValue: 'Images (JPG, PNG, WebP) or videos (MP4, WebM) — or paste links' })
+                  : t('common.uploadHintAny', { defaultValue: 'Drag & drop or choose an image or video — or paste a link' }))
+                : (multiple
+                  ? t('common.uploadHintMultiple', { defaultValue: 'Select or drag several images at once (JPG, PNG, WebP)' })
+                  : t('common.uploadHint', { defaultValue: 'Drag & drop or choose a file (JPG, PNG, WebP)' })))}
           </p>
         </div>
 
         <input
           ref={inputRef}
           type="file"
-          accept={isVideo ? 'video/*' : 'image/*'}
+          accept={isVideo ? 'video/*' : isAny ? 'image/*,video/*' : 'image/*'}
           multiple={multiple}
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
@@ -194,7 +217,7 @@ export default function ImageUploader({
           <div className={`mt-4 grid gap-3 ${multiple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2'}`}>
             {list.map((src, idx) => (
               <div key={`${String(src).slice(0, 40)}-${idx}`} className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                {isVideo ? (
+                {(isVideo || (isAny && looksLikeVideo(src))) ? (
                   <VideoPreview src={src} />
                 ) : (
                   <img src={src} alt="" className="h-28 w-full object-cover" />

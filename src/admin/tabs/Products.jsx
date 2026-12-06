@@ -505,7 +505,8 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
               value={form.image}
               onChange={(url) => patch({ image: url })}
               hint={t('admin.products.mainImageHint')}
-            />
+            media="any"
+          />
           </div>
           <div className="sm:col-span-2">
             <ImageUploader
@@ -514,7 +515,8 @@ function ProductForm({ initial, categories, brands, sellers, onSave, onCancel })
               values={form.gallery}
               onChangeValues={(gallery) => patch({ gallery })}
               hint={t('admin.products.galleryHint')}
-            />
+            media="any"
+          />
           </div>
           <div className="sm:col-span-2">
             <ImageUploader

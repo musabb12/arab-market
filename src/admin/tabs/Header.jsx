@@ -194,13 +194,15 @@ export default function Header() {
               values={header.barBgImages || []}
               onChangeValues={(urls) => setHeader({ barBgImages: urls })}
               multiple
-            />
+            media="any"
+          />
             <ImageUploader
               label={t('admin.header.topBarBgImage')}
               hint={t('admin.header.topBarImageHint')}
               value={header.topBarBgImage || ''}
               onChange={(url) => setHeader({ topBarBgImage: url })}
-            />
+            media="any"
+          />
           </div>
         </div>
       </Card>

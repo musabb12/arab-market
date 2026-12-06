@@ -225,13 +225,15 @@ export default function Appearance() {
               value={loginPage.sideImage || ''}
               onChange={(url) => setLoginPage({ sideImage: url })}
               hint={t('admin.loginPage.sideImageHint')}
-            />
+            media="any"
+          />
             <ImageUploader
               label={t('admin.loginPage.bgImage')}
               value={loginPage.bgImage || ''}
               onChange={(url) => setLoginPage({ bgImage: url })}
               hint={t('admin.loginPage.bgImageHint')}
-            />
+            media="any"
+          />
           </div>
           <div
             className="mt-4 rounded-xl overflow-hidden border border-slate-100 h-24 flex items-center justify-center relative"

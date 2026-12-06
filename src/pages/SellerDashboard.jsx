@@ -239,7 +239,8 @@ export default function SellerDashboard() {
                       label={t('admin.common.image', { defaultValue: 'Image' })}
                       value={productForm.image}
                       onChange={(url) => setProductForm({ ...productForm, image: url })}
-                    />
+            media="any"
+          />
                   </div>
                   <div className="md:col-span-2">
                     <ImageUploader

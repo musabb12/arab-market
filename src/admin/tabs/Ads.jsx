@@ -260,7 +260,9 @@ export default function Ads() {
             </Field>
           </div>
           <Field label={t('admin.ads.adSubtitle')}><Textarea rows={2} value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} /></Field>
-          <ImageUploader label={t('admin.common.image')} value={form.image} onChange={(url) => setForm({ ...form, image: url })} />
+          <ImageUploader label={t('admin.common.image')} value={form.image} onChange={(url) => setForm({ ...form, image: url })}
+            media="any"
+          />
 
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label={t('admin.ads.cta')}><TextInput value={form.cta} onChange={(e) => setForm({ ...form, cta: e.target.value })} placeholder={t('admin.ads.ctaPlaceholder')} /></Field>

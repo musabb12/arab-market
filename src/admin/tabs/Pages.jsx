@@ -237,7 +237,8 @@ export default function Pages() {
                 label={t('admin.pages.storyImage')}
                 value={effective.storyImage || ''}
                 onChange={(url) => setPage({ storyImage: url })}
-              />
+            media="any"
+          />
             </div>
             )}
 
