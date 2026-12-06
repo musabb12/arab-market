@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { PageHero, Breadcrumb, EmptyState } from '../components/Layout.jsx'
 import { useStore } from '../context/StoreContext.jsx'
-import { getBrand } from '../utils/helpers.js'
+import { getBrand, skuFor } from '../utils/helpers.js'
 import Icon from '../components/Icons.jsx'
 import StarRating from '../components/StarRating.jsx'
 
@@ -53,6 +53,7 @@ export default function Wishlist() {
                 <div className="p-4">
                   <p className="text-[10px] font-semibold tracking-wide text-brand-600 mb-1">{t(`brands.${p.brand}`, { defaultValue: getBrand(p.brand).name })}</p>
                   <Link to={`/product/${p.id}`} className="text-sm font-semibold text-midnight-900 line-clamp-2 hover:text-brand-600 transition-colors mb-2">{p.name}</Link>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700 mb-2" dir="ltr" title={t('invoice.sku')}>#{skuFor(p)}</span>
                   <div className="flex items-center gap-1.5 mb-3">
                     <StarRating rating={p.rating} size={13} />
                     <span className="text-xs text-slate-400">({p.reviews.toLocaleString()})</span>

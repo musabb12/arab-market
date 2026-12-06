@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useStore } from '../context/StoreContext.jsx'
 import { getBrand, brandLabel, discountPercent } from '../utils/helpers.js'
 import { shareProductLink } from '../utils/share.js'
+import { skuFor } from '../utils/helpers.js'
 import Icon from './Icons.jsx'
 
 const badgeStyles = {
@@ -132,6 +133,7 @@ export default function ProductCard({ product, index = 0 }) {
             <Icon name="cart" size={14} />
           </button>
         </div>
+        <span className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-midnight-700" dir="ltr" title={t('invoice.sku')}>#{skuFor(product)}</span>
         {product.rating > 0 && (
           <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-400">
             <Icon name="star" size={11} className="fill-amber-400 text-amber-400" strokeWidth={0} />

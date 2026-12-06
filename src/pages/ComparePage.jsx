@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHero, Breadcrumb, EmptyState } from '../components/Layout.jsx'
 import { useStore } from '../context/StoreContext.jsx'
-import { getBrand } from '../utils/helpers.js'
+import { getBrand, skuFor } from '../utils/helpers.js'
 import Icon from '../components/Icons.jsx'
 import StarRating from '../components/StarRating.jsx'
 
@@ -12,6 +12,7 @@ export default function ComparePage() {
   const { compare, toggleCompare, addToCart, formatPrice } = useStore()
 
   const rows = [
+    { key: 'sku', label: t('invoice.sku'), render: (p) => <span className="font-mono text-xs font-bold text-midnight-900" dir="ltr">{skuFor(p)}</span> },
     { key: 'price', label: t('compare.price'), render: (p) => <b>{formatPrice(p.price)}</b> },
     { key: 'brand', label: t('compare.brand'), render: (p) => t(`brands.${p.brand}`, { defaultValue: getBrand(p.brand).name }) },
     { key: 'rating', label: t('compare.rating'), render: (p) => <span className="flex items-center justify-center gap-1.5"><StarRating rating={p.rating} size={13} />{p.rating}</span> },
