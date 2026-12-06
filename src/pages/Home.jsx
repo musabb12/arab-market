@@ -188,7 +188,7 @@ export default function Home() {
 
   return (
     <div className="bg-slate-50 dark:bg-midnight-950">
-      {/* SHEIN-style mobile store feed */}
+      {/* SHEIN-style mobile store feed */} ,
       <MobileStoreFeed />
       <AdPopup />
 
@@ -317,37 +317,6 @@ export default function Home() {
           <AdSlot position="homeTop" />
         </div>
       </section>
-
-      {/* RARE MAISONS */}
-      {rareBrands.length > 0 && (
-        <section className="py-10 md:py-14 bg-midnight-950 relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-32 start-1/3 h-72 w-72 rounded-full bg-amber-500/10 blur-3xl" />
-          <div className="relative max-w-7xl mx-auto px-4">
-            <HomeTitle
-              light
-              title={t('home.rareBrandsTitle')}
-              subtitle={t('home.rareBrandsSubtitle')}
-              action={<ViewAll light to={shopLink('/brands')} state={shopState('/brands')} label={t('home.allBrands')} />}
-            />
-            <div className="flex gap-3 md:gap-4 overflow-x-auto no-scrollbar pb-1">
-              {rareBrands.map((b) => (
-                <Link
-                  key={b.id}
-                  to={shopLink(`/brand/${b.id}`)}
-                  state={shopState(`/brand/${b.id}`)}
-                  className="group shrink-0 w-36 md:w-44 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center transition-all hover:border-amber-400/60 hover:bg-white/[0.06]"
-                >
-                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-amber-400/40 font-display text-lg font-bold text-amber-300 transition-transform group-hover:scale-110" dir="ltr">
-                    {b.logo}
-                  </span>
-                  <p className="mt-3 text-sm font-semibold text-white truncate">{t(`brands.${b.id}`, { defaultValue: b.name })}</p>
-                  <p className="text-[11px] text-white/45 truncate">{b.country}</p>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {canBrowse && flashProducts.length > 0 && (
         <section className="py-10 md:py-14 bg-white dark:bg-midnight-950">
@@ -706,6 +675,37 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      {/* RARE MAISONS */}
+      {rareBrands.length > 0 && (
+        <section className="py-10 md:py-14 bg-midnight-950 relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-32 start-1/3 h-72 w-72 rounded-full bg-amber-500/10 blur-3xl" />
+          <div className="relative max-w-7xl mx-auto px-4">
+            <HomeTitle
+              light
+              title={t('home.rareBrandsTitle')}
+              subtitle={t('home.rareBrandsSubtitle')}
+              action={<ViewAll light to={shopLink('/brands')} state={shopState('/brands')} label={t('home.allBrands')} />}
+            />
+            <div className="flex gap-3 md:gap-4 overflow-x-auto no-scrollbar pb-1">
+              {rareBrands.map((b) => (
+                <Link
+                  key={b.id}
+                  to={shopLink(`/brand/${b.id}`)}
+                  state={shopState(`/brand/${b.id}`)}
+                  className="group shrink-0 w-36 md:w-44 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center transition-all hover:border-amber-400/60 hover:bg-white/[0.06]"
+                >
+                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-amber-400/40 font-display text-lg font-bold text-amber-300 transition-transform group-hover:scale-110" dir="ltr">
+                    {b.logo}
+                  </span>
+                  <p className="mt-3 text-sm font-semibold text-white truncate">{t(`brands.${b.id}`, { defaultValue: b.name })}</p>
+                  <p className="text-[11px] text-white/45 truncate">{b.country}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* PAYMENT METHODS */}
       <section className="relative py-14 md:py-20 overflow-hidden bg-slate-50 dark:bg-midnight-900/40 border-y border-slate-100 dark:border-white/5">
