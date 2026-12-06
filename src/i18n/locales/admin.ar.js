@@ -417,7 +417,9 @@ export default {
     emptySub: 'الطلبات من واجهة المتجر ستظهر هنا.',
     order: 'الطلب {{id}}',
     orderTotal: 'إجمالي الطلب',
-    updateStatus: 'تحديث الحالة'
+    updateStatus: 'تحديث الحالة',
+    invoiceNotes: 'ملاحظات الفاتورة',
+    invoiceNotesHint: 'مثال: هدية، تغليف كاجوال، توصيل صباحي...'
   },
   ticket: {
     title: 'تذكرة تجهيز المستودع',

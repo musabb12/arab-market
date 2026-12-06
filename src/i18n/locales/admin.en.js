@@ -417,7 +417,9 @@ export default {
     emptySub: 'Orders placed in the storefront will appear here.',
     order: 'Order {{id}}',
     orderTotal: 'Order total',
-    updateStatus: 'Update status'
+    updateStatus: 'Update status',
+    invoiceNotes: 'Invoice notes',
+    invoiceNotesHint: 'e.g. gift, casual wrap, morning delivery...'
   },
   ticket: {
     title: 'Warehouse Pick Ticket',

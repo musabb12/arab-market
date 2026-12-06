@@ -382,6 +382,7 @@ function formatOrder(order) {
     total: order.total,
     currency: order.currency,
     delivery: order.deliveryMethod,
+    notes: order.notes || '',
     address: parseJson(order.shippingAddress, {}),
     date: order.createdAt.toISOString(),
     items: (order.items || []).map((i) => ({

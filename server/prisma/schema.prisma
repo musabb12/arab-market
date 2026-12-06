@@ -145,6 +145,20 @@ model Order {
   @@index([stripeSessionId])
 }
 
+model Dispatch {
+  id        String   @id @default(cuid())
+  orderId   String
+  date      DateTime @default(now())
+  customer  String   // JSON: {name, email, phone, city, country}
+  items     String   // JSON: [{name, image, sku, color, size, qty, price, lineTotal}]
+  pieces    Int      @default(0)
+  total     Float
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([date])
+}
+
 model OrderItem {
   id        String @id @default(cuid())
   orderId   String

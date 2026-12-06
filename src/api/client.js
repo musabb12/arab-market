@@ -113,6 +113,9 @@ export const api = {
   adminCreateCoupon: (body) => request('/admin/coupons', { method: 'POST', body }),
   adminUpdateCoupon: (id, body) => request(`/admin/coupons/${id}`, { method: 'PATCH', body }),
   adminDeleteCoupon: (id) => request(`/admin/coupons/${id}`, { method: 'DELETE' }),
+  adminDispatches: () => request('/admin/dispatches'),
+  adminCreateDispatch: (body) => request('/admin/dispatches', { method: 'POST', body }),
+  adminDeleteDispatch: (id) => request(`/admin/dispatches/${id}`, { method: 'DELETE' }),
   siteContent: () => request('/site-content'),
   adminSaveSiteContent: (content) => request('/admin/site-content', { method: 'PATCH', body: { content } })
 }

@@ -60,7 +60,8 @@ const sellerPatchSchema = z.object({
 
 const orderPatchSchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
-  paymentStatus: z.enum(PAYMENT_STATUSES).optional()
+  paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
+  notes: z.string().max(2000).optional()
 }).strict()
 
 function badRequest(res, parsed) {
@@ -281,7 +282,7 @@ router.get('/orders', async (_req, res) => {
 router.patch('/orders/:id', async (req, res) => {
   const parsed = orderPatchSchema.safeParse(req.body)
   if (!parsed.success) return badRequest(res, parsed)
-  const { status, paymentStatus } = parsed.data
+  const { status, paymentStatus, notes } = parsed.data
 
   try {
     // Cancelling reverses stock/coupon/earnings atomically — route through cancelOrder.
@@ -308,7 +309,8 @@ router.patch('/orders/:id', async (req, res) => {
       where: { id: req.params.id },
       data: {
         ...(status ? { status } : {}),
-        ...(paymentStatus ? { paymentStatus } : {})
+        ...(paymentStatus ? { paymentStatus } : {}),
+        ...(notes != null ? { notes } : {})
       },
       include: { items: true }
     })
@@ -450,6 +452,45 @@ router.patch('/settings', async (req, res) => {
     })
   }
   res.json({ ok: true })
+})
+
+// Dispatch notes (صادر المخزون) — persisted so every admin sees them
+const dispatchSchema = z.object({
+  orderId: z.string(),
+  customer: z.string(),
+  items: z.string(),
+  pieces: z.number().int().min(0),
+  total: z.number()
+}).strict()
+
+router.get('/dispatches', async (_req, res) => {
+  const dispatches = await prisma.dispatch.findMany({ orderBy: { date: 'desc' } })
+  res.json({ dispatches })
+})
+
+router.post('/dispatches', async (req, res) => {
+  const parsed = dispatchSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const d = parsed.data
+  const dispatch = await prisma.dispatch.create({
+    data: {
+      orderId: d.orderId,
+      customer: d.customer,
+      items: d.items,
+      pieces: d.pieces,
+      total: d.total
+    }
+  })
+  res.status(201).json({ dispatch })
+})
+
+router.delete('/dispatches/:id', async (req, res) => {
+  try {
+    await prisma.dispatch.delete({ where: { id: req.params.id } })
+    res.json({ ok: true })
+  } catch {
+    res.status(404).json({ error: 'Dispatch not found' })
+  }
 })
 
 export default router

@@ -197,41 +197,50 @@ export default function Orders() {
 
   const recordDispatch = (o) => {
     if (dispatchOf(o.id)) return
+    const items = (o.items || []).map((i) => {
+      const price = Number(i.product?.price) || 0
+      const qty = i.qty || 1
+      return {
+        name: i.product?.name || '—',
+        image: i.product?.image || '',
+        sku: skuFor(i.product),
+        color: i.color || i.product?.selectedColor || '',
+        size: i.size || i.product?.selectedSize || '',
+        qty,
+        price,
+        lineTotal: price * qty
+      }
+    })
+    const a = o.address || {}
+    const entry = {
+      id: `d${Date.now()}${o.id}`,
+      orderId: o.id,
+      date: new Date().toISOString(),
+      customer: {
+        name: `${a.firstName || ''} ${a.lastName || ''}`.trim() || o.email || '',
+        email: o.email || '',
+        phone: a.phone || '',
+        city: a.city || '',
+        country: a.country || ''
+      },
+      items,
+      pieces: items.reduce((s, i) => s + i.qty, 0),
+      total: Number(o.total) || items.reduce((s, i) => s + i.lineTotal, 0)
+    }
     updateSite((prev) => {
       const list = prev.inventory?.dispatches || []
       if (list.some((d) => d.orderId === o.id)) return prev
-      const items = (o.items || []).map((i) => {
-        const price = Number(i.product?.price) || 0
-        const qty = i.qty || 1
-        return {
-          name: i.product?.name || '—',
-          image: i.product?.image || '',
-          sku: skuFor(i.product),
-          color: i.color || i.product?.selectedColor || '',
-          size: i.size || i.product?.selectedSize || '',
-          qty,
-          price,
-          lineTotal: price * qty
-        }
-      })
-      const a = o.address || {}
-      const entry = {
-        id: `d${Date.now()}${o.id}`,
-        orderId: o.id,
-        date: new Date().toISOString(),
-        customer: {
-          name: `${a.firstName || ''} ${a.lastName || ''}`.trim() || o.email || '',
-          email: o.email || '',
-          phone: a.phone || '',
-          city: a.city || '',
-          country: a.country || ''
-        },
-        items,
-        pieces: items.reduce((s, i) => s + i.qty, 0),
-        total: Number(o.total) || items.reduce((s, i) => s + i.lineTotal, 0)
-      }
       return { ...prev, inventory: { ...(prev.inventory || {}), dispatches: [entry, ...list].slice(0, 300) } }
     })
+    import('../../api/client.js').then(({ api }) =>
+      api.adminCreateDispatch({
+        orderId: entry.orderId,
+        customer: JSON.stringify(entry.customer),
+        items: JSON.stringify(entry.items),
+        pieces: entry.pieces,
+        total: entry.total
+      })
+    ).catch(() => {})
   }
 
   const setStatusOf = (id, s) => {
@@ -355,6 +364,16 @@ export default function Orders() {
             <div className="border-t border-slate-100 pt-4 flex items-center justify-between">
               <span className="font-semibold text-midnight-900">{t('admin.orders.orderTotal')}</span>
               <span className="text-lg font-bold text-midnight-900">${viewing.total?.toFixed?.(2) || '0.00'}</span>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">{t('admin.orders.invoiceNotes')}</p>
+              <textarea
+                defaultValue={viewing.notes || ''}
+                onBlur={(e) => { if ((e.target.value || '') !== (viewing.notes || '')) { updateOrder(viewing.id, { notes: e.target.value }); setViewing({ ...viewing, notes: e.target.value }) } }}
+                placeholder={t('admin.orders.invoiceNotesHint')}
+                rows={2}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-400 resize-none"
+              />
             </div>
             <div className="flex gap-2 justify-end">
               {STATUSES.filter((s) => s !== viewing.status).map((s) => (

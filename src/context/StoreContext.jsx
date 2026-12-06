@@ -7,6 +7,10 @@ import { api, setToken, getStoredToken, isApiUnavailable } from '../api/client.j
 
 const StoreContext = createContext(null)
 
+function safeParse(s) {
+  try { return JSON.parse(s) } catch { return s || null }
+}
+
 // Top-level siteData keys owned by the server API — never synced as site content.
 const SITE_SYNC_EXCLUDE = new Set([
   'catalogVersion', 'products', 'sellers', 'users', 'orders', 'coupons',
@@ -819,12 +823,13 @@ export function StoreProvider({ children }) {
         })
         try {
           const overview = await api.adminOverview()
-          const [productsRes, sellersRes, ordersRes, usersRes, couponsRes] = await Promise.all([
+          const [productsRes, sellersRes, ordersRes, usersRes, couponsRes, dispatchesRes] = await Promise.all([
             api.adminProducts(),
             api.adminSellers(),
             api.adminOrders(),
             api.adminUsers(),
-            api.adminCoupons().catch(() => null)
+            api.adminCoupons().catch(() => null),
+            api.adminDispatches().catch(() => null)
           ])
           setSiteData((prev) => ({
             ...prev,
@@ -832,6 +837,20 @@ export function StoreProvider({ children }) {
             sellers: sellersRes.sellers,
             users: usersRes.users,
             coupons: Array.isArray(couponsRes?.coupons) ? couponsRes.coupons : prev.coupons,
+            inventory: {
+              ...(prev.inventory || {}),
+              dispatches: Array.isArray(dispatchesRes?.dispatches)
+                ? dispatchesRes.dispatches.map((d) => ({
+                    id: d.id,
+                    orderId: d.orderId,
+                    date: d.date,
+                    customer: safeParse(d.customer),
+                    items: safeParse(d.items),
+                    pieces: d.pieces,
+                    total: d.total
+                  }))
+                : prev.inventory?.dispatches
+            },
             notifications: [
               {
                 id: `n-admin-${Date.now()}`,
