@@ -118,8 +118,13 @@ export default function Navbar() {
   const stripTrackRef = useRef(null)
   const [stripX, setStripX] = useState(0)
 
-  const customTopMessages = (header.topBarMessages || []).filter((m) => m && m.trim())
-  const messages = customTopMessages.length ? customTopMessages : [t('topBar.msg1'), t('topBar.ship'), t('topBar.msg2'), t('topBar.msg3')]
+  const customTop = (header.topBarMessages || [])
+    .map((m, i) => ({ text: m, link: (header.topBarMessageLinks || [])[i] || '' }))
+    .filter((x) => x.text && x.text.trim())
+  const messages = customTop.length
+    ? customTop
+    : [{ text: t('topBar.msg1') }, { text: t('topBar.ship') }, { text: t('topBar.msg2') }, { text: t('topBar.msg3') }]
+  const topBarSpeed = Math.min(30000, Math.max(2000, Number(header.topBarSpeed) || 4500))
   const logoFont = headerFontFamily(header.logoFont)
   const topBarFont = headerFontFamily(header.topBarFont)
   const navFont = headerFontFamily(header.navFont)
@@ -143,9 +148,9 @@ export default function Navbar() {
   }, [])
 
   useEffect(() => {
-    const id = setInterval(() => setMsgIndex((i) => (i + 1) % messages.length), 4500)
+    const id = setInterval(() => setMsgIndex((i) => (i + 1) % messages.length), topBarSpeed)
     return () => clearInterval(id)
-  }, [messages.length])
+  }, [messages.length, topBarSpeed])
 
   useEffect(() => {
     setCatOpen(false)
@@ -330,7 +335,13 @@ export default function Navbar() {
             }}
           >
             <span className="text-amber-300 me-2">✦</span>
-            {messages[msgIndex]}
+            {messages[msgIndex].link ? (
+              <Link to={messages[msgIndex].link} className="hover:underline underline-offset-2">
+                {messages[msgIndex].text}
+              </Link>
+            ) : (
+              messages[msgIndex].text
+            )}
           </motion.p>
         </AnimatePresence>
       </div>

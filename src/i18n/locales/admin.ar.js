@@ -592,7 +592,18 @@ export default {
     textAr: 'النص بالعربية',
     announcementAr: 'نص الإعلان بالعربية',
     slideTextStyle: 'تنسيق النص على الصورة — الافتراضي يرث إعداد الهيدر العام',
-    inheritStyle: 'مثل الإعداد العام'
+    inheritStyle: 'مثل الإعداد العام',
+    announcements: 'رسائل الشريط',
+    announcementsHint: 'تتبدل تلقائياً كل بضع ثوانٍ — أضف رابطاً لجعل الرسالة قابلة للنقر',
+    announcementText: 'نص الإعلان...',
+    announcementLink: 'رابط (اختياري) — /products أو https://',
+    addAnnouncement: 'إضافة إعلان',
+    rotationSpeed: 'سرعة التبديل',
+    speedFast: 'سريع (3 ثوانٍ)',
+    speedNormal: 'عادي (4.5 ثانية)',
+    speedSlow: 'بطيء (7 ثوانٍ)',
+    speedVerySlow: 'بطيء جداً (12 ثانية)',
+    rotationPreview: 'الرسائل تدور تلقائياً — المعاينة تعرض الأولى'
   },
   tickets: {
     title: 'تذاكر الدعم',

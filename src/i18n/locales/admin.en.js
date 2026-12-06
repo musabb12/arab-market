@@ -592,7 +592,18 @@ export default {
     textAr: 'Text (Arabic)',
     announcementAr: 'Announcement (Arabic)',
     slideTextStyle: 'Text style on the image — Default inherits the global header setting',
-    inheritStyle: 'Same as global'
+    inheritStyle: 'Same as global',
+    announcements: 'Bar messages',
+    announcementsHint: 'Rotate automatically every few seconds — add a link to make a message clickable',
+    announcementText: 'Announcement text...',
+    announcementLink: 'Link (optional) — /products or https://',
+    addAnnouncement: 'Add announcement',
+    rotationSpeed: 'Rotation speed',
+    speedFast: 'Fast (3s)',
+    speedNormal: 'Normal (4.5s)',
+    speedSlow: 'Slow (7s)',
+    speedVerySlow: 'Very slow (12s)',
+    rotationPreview: 'Messages rotate automatically — preview shows the first'
   },
   tickets: {
     title: 'Support Tickets',

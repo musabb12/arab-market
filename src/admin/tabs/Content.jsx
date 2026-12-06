@@ -82,10 +82,36 @@ function SlideColor({ label, value, onChange }) {
 export default function Content() {
   const { t } = useTranslation()
   const { siteData, updateSite, toast } = useStore()
-  const { content } = siteData
+  const { content, header = {} } = siteData
   const [tab, setTab] = useState('hero')
 
   const setContent = (patch) => updateSite((prev) => ({ ...prev, content: { ...prev.content, ...patch } }))
+  const setHeader = (patch) => updateSite((prev) => ({ ...prev, header: { ...prev.header, ...patch } }))
+
+  // Announcement bar (topBar) — same data the storefront navbar reads
+  const topMsgs = header.topBarMessages || []
+  const topLinks = header.topBarMessageLinks || []
+  const [newAnn, setNewAnn] = useState({ text: '', link: '' })
+  const syncTop = (msgs, links) =>
+    setHeader({
+      topBarMessages: msgs,
+      topBarMessageLinks: msgs.map((_, i) => links[i] || '')
+    })
+  const addAnnouncement = () => {
+    const text = newAnn.text.trim()
+    if (!text) return
+    syncTop([...topMsgs, text], [...topLinks, newAnn.link.trim()])
+    setNewAnn({ text: '', link: '' })
+  }
+  const moveAnnouncement = (i, dir) => {
+    const j = i + dir
+    if (j < 0 || j >= topMsgs.length) return
+    const msgs = [...topMsgs]
+    const links = [...topLinks]
+    ;[msgs[i], msgs[j]] = [msgs[j], msgs[i]]
+    ;[links[i], links[j]] = [links[j], links[i]]
+    syncTop(msgs, links)
+  }
 
   const setSlide = (id, patch) => setContent({ heroSlides: content.heroSlides.map((s) => (s.id === id ? { ...s, ...patch } : s)) })
 
@@ -174,18 +200,122 @@ export default function Content() {
       )}
 
       {tab === 'announcement' && (
-        <Card title={t('admin.content.announcement')} subtitle={t('admin.content.subtitle')}>
-          <div className="mb-4 flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-2.5">
-            <p className="truncate text-xs font-bold text-midnight-900">{content.announcement || '—'}</p>
+        <div className="grid xl:grid-cols-[1fr_320px] gap-5 items-start">
+          <div className="space-y-5">
+            {/* Master controls */}
+            <Card title={t('admin.header.topBar')} subtitle={t('admin.header.topBarHint')}>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between rounded-xl border border-slate-100 p-3">
+                  <span className="text-sm font-semibold text-midnight-900">{t('admin.header.topBarEnabled')}</span>
+                  <Toggle checked={header.topBarEnabled !== false} onChange={(v) => setHeader({ topBarEnabled: v })} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <SlideColor label={t('admin.header.topBarBg')} value={header.topBarBg} onChange={(v) => setHeader({ topBarBg: v })} />
+                  <SlideColor label={t('admin.header.topBarColor')} value={header.topBarColor} onChange={(v) => setHeader({ topBarColor: v })} />
+                </div>
+                <div className="grid md:grid-cols-2 gap-3">
+                  <Field label={t('admin.header.topBarFont')}>
+                    <Select value={header.topBarFont || 'default'} onChange={(e) => setHeader({ topBarFont: e.target.value })}>
+                      {HEADER_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                    </Select>
+                  </Field>
+                  <Field label={t('admin.content.rotationSpeed')}>
+                    <Select value={String(header.topBarSpeed || 4500)} onChange={(e) => setHeader({ topBarSpeed: Number(e.target.value) })}>
+                      <option value="3000">{t('admin.content.speedFast')}</option>
+                      <option value="4500">{t('admin.content.speedNormal')}</option>
+                      <option value="7000">{t('admin.content.speedSlow')}</option>
+                      <option value="12000">{t('admin.content.speedVerySlow')}</option>
+                    </Select>
+                  </Field>
+                </div>
+                <Field label={t('admin.header.topBarBgImage')} hint={t('admin.header.topBarImageHint')}>
+                  <ImageUploader value={header.topBarBgImage || ''} onChange={(url) => setHeader({ topBarBgImage: url })} media="any" />
+                </Field>
+              </div>
+            </Card>
+
+            {/* Messages */}
+            <Card title={t('admin.content.announcements')} subtitle={t('admin.content.announcementsHint')}>
+              <div className="space-y-2 mb-4">
+                {topMsgs.length === 0 && (
+                  <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-400">
+                    {t('admin.header.defaultMessages')}
+                  </p>
+                )}
+                {topMsgs.map((m, i) => (
+                  <div key={i} className="flex items-center gap-2 rounded-xl border border-slate-100 p-2">
+                    <div className="flex flex-col">
+                      <button onClick={() => moveAnnouncement(i, -1)} disabled={i === 0} className="p-1 text-slate-300 hover:text-midnight-900 disabled:opacity-20">
+                        <Icon name="chevronDown" size={12} className="rotate-180" />
+                      </button>
+                      <button onClick={() => moveAnnouncement(i, 1)} disabled={i === topMsgs.length - 1} className="p-1 text-slate-300 hover:text-midnight-900 disabled:opacity-20">
+                        <Icon name="chevronDown" size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <TextInput
+                        value={m}
+                        onChange={(e) => syncTop(topMsgs.map((x, xi) => (xi === i ? e.target.value : x)), topLinks)}
+                        placeholder={t('admin.content.announcementText')}
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <Icon name="link" size={12} className="text-slate-300 shrink-0" />
+                        <TextInput
+                          dir="ltr"
+                          value={topLinks[i] || ''}
+                          onChange={(e) => syncTop(topMsgs, topLinks.map((x, xi) => (xi === i ? e.target.value : x)))}
+                          placeholder={t('admin.content.announcementLink')}
+                          className="!py-1.5 text-xs"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => syncTop(topMsgs.filter((_, xi) => xi !== i), topLinks.filter((_, xi) => xi !== i))}
+                      className="p-2 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 shrink-0"
+                    >
+                      <Icon name="trash" size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl border border-dashed border-slate-200 p-3 space-y-2">
+                <div className="grid md:grid-cols-2 gap-2">
+                  <TextInput value={newAnn.text} onChange={(e) => setNewAnn({ ...newAnn, text: e.target.value })} placeholder={t('admin.content.announcementText')} />
+                  <TextInput dir="ltr" value={newAnn.link} onChange={(e) => setNewAnn({ ...newAnn, link: e.target.value })} placeholder={t('admin.content.announcementLink')} />
+                </div>
+                <Button size="sm" onClick={addAnnouncement} disabled={!newAnn.text.trim()}>
+                  <Icon name="plus" size={14} /> {t('admin.content.addAnnouncement')}
+                </Button>
+              </div>
+            </Card>
           </div>
-          <Field label={t('admin.content.announcement')}>
-            <TextInput value={content.announcement} onChange={(e) => setContent({ announcement: e.target.value })} />
-          </Field>
-          <Field label={t('admin.content.announcementAr')}>
-            <TextInput value={content.announcementAr || ''} onChange={(e) => setContent({ announcementAr: e.target.value })} />
-          </Field>
-          <div className="mt-4"><Button onClick={() => { toast(t('admin.common.saved')) }}>{t('admin.common.save')}</Button></div>
-        </Card>
+
+          {/* Live preview */}
+          <div className="xl:sticky xl:top-4">
+            <Card title={t('admin.pages.livePreview')} subtitle={t('admin.content.rotationPreview')}>
+              <div
+                className="rounded-xl h-24 flex items-center justify-center overflow-hidden px-3"
+                style={{
+                  background: header.topBarBg || '#0a1628',
+                  ...(header.topBarBgImage ? { backgroundImage: `url(${header.topBarBgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {})
+                }}
+              >
+                <p className="truncate text-[11px] font-semibold" style={{ color: header.topBarColor || '#fff' }}>
+                  <span className="text-amber-300 me-1">✦</span>
+                  {topMsgs[0] || t('topBar.msg1')}
+                  {(topLinks[0] || topMsgs[1]) && <span className="ms-1 text-[9px] opacity-70">↗</span>}
+                </p>
+              </div>
+              <div className="mt-3 space-y-1.5">
+                {(topMsgs.length ? topMsgs : ['…']).map((m, i) => (
+                  <p key={i} className={`truncate text-[11px] ${i === 0 ? 'font-bold text-midnight-900' : 'text-slate-400'}`}>
+                    {i + 1}. {m}{topLinks[i] ? ' ↗' : ''}
+                  </p>
+                ))}
+              </div>
+            </Card>
+          </div>
+        </div>
       )}
 
       {tab === 'promo' && (
