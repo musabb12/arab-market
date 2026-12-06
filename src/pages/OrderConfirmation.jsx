@@ -44,7 +44,7 @@ export default function OrderConfirmation() {
   if (!order) {
     return (
       <div className="max-w-md mx-auto px-4 py-24 text-center">
-        <h2 className="font-display text-3xl font-semibold text-midnight-900 mb-4">{t('notFound.title')}</h2>
+        <h2 className="font-display text-3xl font-semibold text-black mb-4">{t('notFound.title')}</h2>
         <Link to="/" className="text-brand-600 font-semibold hover:underline">{t('notFound.home')}</Link>
       </div>
     )
@@ -55,7 +55,7 @@ export default function OrderConfirmation() {
   const countryName = country ? countryLabel(country, i18n.language) : addr.country
   const storeName = `${settings?.siteName || 'Ciar'} ${settings?.siteSuffix || 'VIP'}`
   const accentColor = '#111111'
-  const brandColor = settings?.brandColor || '#e04418'
+  const brandColor = '#e04418'
 
   const subtotal = order.subtotal || order.items?.reduce((s, i) => s + (i.product?.price || 0) * i.qty, 0) || 0
   const shipping = order.shippingFee || 0
@@ -83,7 +83,7 @@ export default function OrderConfirmation() {
             </p>
           </div>
           <div className="text-end">
-            <p className="font-mono text-[12px] font-bold text-midnight-900" dir="ltr">{order.id.slice(0, 12).toUpperCase()}</p>
+            <p className="font-mono text-[12px] font-bold text-black" dir="ltr">{order.id.slice(0, 12).toUpperCase()}</p>
             <p className="text-[9px] text-slate-400">{formatDate(order.date)}</p>
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function OrderConfirmation() {
         {/* Customer */}
         <div className="border-t border-slate-200 px-5 py-3">
           <p className={`${lbl} mb-1`}>{t('invoice.billTo')}</p>
-          <p className="text-[11.5px] font-bold text-midnight-900">{addr.firstName} {addr.lastName}</p>
+          <p className="text-[11.5px] font-bold text-black">{addr.firstName} {addr.lastName}</p>
           <p className="text-[10px] text-slate-600 leading-snug">
             {addr.line}<br />
             {addr.city}{addr.state ? `, ${addr.state}` : ''} {addr.zip}<br />
@@ -125,14 +125,14 @@ export default function OrderConfirmation() {
                         <img src={item.product.image} alt="" className="h-7 w-7 rounded object-cover border border-slate-100 shrink-0" />
                       )}
                       <div className="min-w-0">
-                        <p className="font-semibold text-midnight-900 leading-snug line-clamp-2">{item.product?.name}</p>
+                        <p className="font-semibold text-black leading-snug line-clamp-2">{item.product?.name}</p>
                         {variant && <p className="text-[8.5px] text-slate-400">{variant}</p>}
                       </div>
                     </div>
                   </td>
                   <td className={`${cell} font-mono text-[8.5px] text-slate-500 whitespace-nowrap`} dir="ltr">{sku}</td>
-                  <td className={`${cell} text-center font-semibold text-midnight-900`}>{item.qty}</td>
-                  <td className={`${cell} text-end font-bold text-midnight-900 whitespace-nowrap`}>{formatPrice(lineTotal)}</td>
+                  <td className={`${cell} text-center font-semibold text-black`}>{item.qty}</td>
+                  <td className={`${cell} text-end font-bold text-black whitespace-nowrap`}>{formatPrice(lineTotal)}</td>
                 </tr>
               )
             })}
@@ -142,9 +142,9 @@ export default function OrderConfirmation() {
         {/* Totals */}
         <div className="border-t-2 px-5 py-3 text-[10.5px]" style={{ borderColor: accentColor }}>
           <div className="space-y-1 ms-auto w-3/5">
-            <div className="flex justify-between"><span className="text-slate-500">{t('invoice.subtotal')}</span><span className="font-medium text-midnight-900">{formatPrice(subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">{t('invoice.shipping')}</span><span className="font-medium text-midnight-900">{formatPrice(shipping)}</span></div>
-            {tax > 0 && <div className="flex justify-between"><span className="text-slate-500">{t('invoice.tax')}</span><span className="font-medium text-midnight-900">{formatPrice(tax)}</span></div>}
+            <div className="flex justify-between"><span className="text-slate-500">{t('invoice.subtotal')}</span><span className="font-medium text-black">{formatPrice(subtotal)}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">{t('invoice.shipping')}</span><span className="font-medium text-black">{formatPrice(shipping)}</span></div>
+            {tax > 0 && <div className="flex justify-between"><span className="text-slate-500">{t('invoice.tax')}</span><span className="font-medium text-black">{formatPrice(tax)}</span></div>}
             {discount > 0 && (
               <div className="flex justify-between" style={{ color: brandColor }}><span>{t('invoice.discount')}</span><span>-{formatPrice(discount)}</span></div>
             )}
@@ -159,11 +159,11 @@ export default function OrderConfirmation() {
         <div className="border-t border-slate-200 px-5 py-3 text-[9.5px]">
           <div className="flex justify-between">
             <span className="text-slate-400">{t('invoice.method')}</span>
-            <span className="font-semibold text-midnight-900">{t(`paymentMethod.${order.paymentMethod || 'cod'}`)}</span>
+            <span className="font-semibold text-black">{t(`paymentMethod.${order.paymentMethod || 'cod'}`)}</span>
           </div>
           <div className="mt-0.5 flex justify-between">
             <span className="text-slate-400">{t('invoice.paymentStatus')}</span>
-            <span className={`font-bold ${order.paymentStatus === 'paid' ? 'text-midnight-900' : ''}`} style={order.paymentStatus !== 'paid' ? { color: brandColor } : undefined}>
+            <span className={`font-bold ${order.paymentStatus === 'paid' ? 'text-black' : ''}`} style={order.paymentStatus !== 'paid' ? { color: brandColor } : undefined}>
               {t(`paymentStatus.${order.paymentStatus || 'pending'}`)}
             </span>
           </div>
@@ -190,14 +190,14 @@ export default function OrderConfirmation() {
           a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }))
           a.download = `invoice-${order.id.slice(0, 12).toUpperCase()}.txt`
           a.click()
-        }} className="px-6 py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-midnight-900 flex items-center gap-2">
+        }} className="px-6 py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-black flex items-center gap-2">
           <Icon name="download" size={15} /> {t('invoice.download')}
         </button>
         <button onClick={async () => {
           const url = window.location.href
           if (navigator.share) await navigator.share({ title: `${storeName}`, url })
           else { navigator.clipboard.writeText(url); alert(t('invoice.share')) }
-        }} className="px-6 py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-midnight-900 flex items-center gap-2">
+        }} className="px-6 py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-black flex items-center gap-2">
           <Icon name="share" size={15} /> {t('invoice.share')}
         </button>
       </div>
