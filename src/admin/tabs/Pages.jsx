@@ -135,6 +135,7 @@ export default function Pages() {
         </div>
       </Card>
 
+      <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
       <Card
           title={pageLabel(active)}
           subtitle={isCustom ? t('admin.pages.editingCustomPage') : current ? t('admin.pages.editingCustom') : t('admin.pages.usingDefault')}
@@ -281,6 +282,40 @@ export default function Pages() {
             )}
           </div>
         </Card>
+
+      {/* Live preview — as visitors see it */}
+      <div className="xl:sticky xl:top-4">
+        <Card title={t('admin.pages.livePreview')} subtitle={pageHref(active)}>
+          <div className="rounded-2xl border border-slate-100 bg-gradient-to-b from-slate-50 to-white p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-midnight-900 text-white">
+                <Icon name={effective.icon || PAGE_ICONS[active] || 'document'} size={15} />
+              </span>
+              <p className="font-display text-base font-bold text-midnight-900 leading-tight">{effective.title || '—'}</p>
+            </div>
+            {effective.intro && <p className="text-xs text-slate-500 leading-relaxed mb-4">{effective.intro}</p>}
+            {isAbout ? (
+              <div className="space-y-3">
+                {effective.storyTitle && <p className="text-xs font-bold text-midnight-900">{effective.storyTitle}</p>}
+                {[effective.story1, effective.story2, effective.story3, effective.missionText].filter(Boolean).map((txt, i) => (
+                  <p key={i} className="text-[11px] text-slate-500 leading-relaxed line-clamp-3">{txt}</p>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sections.map((s, i) => (
+                  <div key={i} className="border-t border-slate-100 pt-3 first:border-0 first:pt-0">
+                    {s.title && <p className="text-xs font-bold text-midnight-900 mb-0.5">{s.title}</p>}
+                    {s.text && <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-4">{s.text}</p>}
+                  </div>
+                ))}
+                {sections.length === 0 && <p className="text-[11px] text-slate-300 italic">{t('admin.pages.noSections')}</p>}
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+      </div>
 
       <div className="mt-6 flex justify-end">
         <Button size="lg" onClick={() => toast(t('admin.common.saved'))}>{t('admin.common.save')}</Button>

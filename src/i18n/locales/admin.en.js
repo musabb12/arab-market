@@ -1052,6 +1052,7 @@ export default {
     default: 'Default',
     editingCustom: 'You are editing the custom version of this page',
     usingDefault: 'This page currently uses the translated default content',
+    livePreview: 'Live preview — as visitors see it',
     defaultHint: 'The default content is shown in all languages. Click customize to write your own content instead.',
     customize: 'Customize page',
     reset: 'Restore default',

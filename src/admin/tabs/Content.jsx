@@ -7,6 +7,56 @@ import ImageUploader from '../../components/ImageUploader.jsx'
 import { HEADER_FONTS, TEXT_SIZES, HERO_TITLE_SIZES } from '../../data/siteDefaults.js'
 
 const ICONS = ['truck', 'refresh', 'lock', 'headset', 'sparkle', 'zap', 'gift', 'tag']
+const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv|ogg)(\?.*)?$/i
+const isVideoUrl = (u) => String(u || '').startsWith('data:video/') || VIDEO_EXT.test(u) || /youtube\.com|youtu\.be|vimeo\.com/.test(u || '')
+
+/** Live mini-preview of a hero slide as visitors see it. */
+function SlidePreview({ s }) {
+  const st = s.style || {}
+  const vid = isVideoUrl(s.image)
+  return (
+    <div className="relative h-44 w-full overflow-hidden rounded-xl bg-midnight-950" dir="ltr">
+      {vid ? (
+        /youtube\.com|youtu\.be|vimeo\.com/.test(s.image || '') ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-midnight-900">
+            <Icon name="play" size={30} className="text-white/70" />
+          </div>
+        ) : (
+          <video src={s.image} muted playsInline className="absolute inset-0 h-full w-full object-cover" />
+        )
+      ) : (
+        <img src={s.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+      <div className={`absolute inset-x-0 bottom-0 p-4 ${st.align === 'center' ? 'text-center' : ''}`}>
+        <p className="truncate text-base font-bold leading-tight" style={{ color: st.titleColor || '#ffffff' }}>{s.title || '—'}</p>
+        <p className="mt-0.5 truncate text-xs" style={{ color: st.subColor || 'rgba(255,255,255,0.75)' }}>{s.subtitle || ''}</p>
+      </div>
+      {vid && (
+        <span className="absolute top-2 end-2 flex items-center gap-1 rounded-md bg-red-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
+          <Icon name="video" size={9} /> video
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** Live preview of the promo banner strip. */
+function PromoPreview({ promo }) {
+  return (
+    <div className="relative h-36 w-full overflow-hidden rounded-xl bg-gradient-to-l from-brand-600 to-brand-700" dir="ltr">
+      {promo.image && !isVideoUrl(promo.image) && (
+        <img src={promo.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+      )}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center">
+        {promo.badge && <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-white">{promo.badge}</span>}
+        <p className="truncate text-sm font-bold text-white">{promo.title || '—'}</p>
+        {promo.subtitle && <p className="line-clamp-1 text-[10px] text-white/80">{promo.subtitle}</p>}
+        {promo.cta && <span className="mt-1 rounded-full bg-white px-3 py-1 text-[9px] font-bold text-brand-700">{promo.cta}</span>}
+      </div>
+    </div>
+  )
+}
 
 function SlideColor({ label, value, onChange }) {
   return (
@@ -76,7 +126,7 @@ export default function Content() {
             <Card key={s.id} title={`${t('admin.content.heroSlides')} ${i + 1}`} actions={<div className="flex items-center gap-2"><Toggle checked={s.enabled !== false} onChange={(v) => setSlide(s.id, { enabled: v })} /><button onClick={() => removeSlide(s.id)} className="p-2 rounded-lg hover:bg-red-50 text-slate-500 hover:text-red-600"><Icon name="trash" size={16} /></button></div>}>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <img src={s.image} alt="" className="h-28 w-full object-cover rounded-xl" />
+                  <SlidePreview s={s} />
                 </div>
                 <div className="md:col-span-2">
                   <ImageUploader label={t('admin.common.image')} value={s.image} onChange={(url) => setSlide(s.id, { image: url })}
@@ -125,6 +175,9 @@ export default function Content() {
 
       {tab === 'announcement' && (
         <Card title={t('admin.content.announcement')} subtitle={t('admin.content.subtitle')}>
+          <div className="mb-4 flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-2.5">
+            <p className="truncate text-xs font-bold text-midnight-900">{content.announcement || '—'}</p>
+          </div>
           <Field label={t('admin.content.announcement')}>
             <TextInput value={content.announcement} onChange={(e) => setContent({ announcement: e.target.value })} />
           </Field>
@@ -137,8 +190,10 @@ export default function Content() {
 
       {tab === 'promo' && (
         <Card title={t('admin.promotions.banner')} subtitle={t('admin.promotions.bannerSub')}>
+          <div className="mb-4">
+            <PromoPreview promo={content.promo} />
+          </div>
           <div className="grid md:grid-cols-2 gap-4">
-            <img src={content.promo.image} alt="" className="h-32 w-full object-cover rounded-xl md:col-span-2" />
             <Field label={t('admin.common.code')}><TextInput value={content.promo.badge} onChange={(e) => setContent({ promo: { ...content.promo, badge: e.target.value } })} /></Field>
             <Field label={t('admin.content.badgeAr')}><TextInput value={content.promo.badgeAr || ''} onChange={(e) => setContent({ promo: { ...content.promo, badgeAr: e.target.value } })} /></Field>
             <Field label={t('admin.common.add')}><TextInput value={content.promo.cta} onChange={(e) => setContent({ promo: { ...content.promo, cta: e.target.value } })} /></Field>
@@ -161,14 +216,28 @@ export default function Content() {
           <div className="space-y-4">
             {content.features.map((f, i) => (
               <div key={i} className="border border-slate-100 rounded-xl p-4">
-                <div className="grid md:grid-cols-[100px_1fr_1fr] gap-3 items-end">
+                <div className="grid md:grid-cols-[1fr_1fr] gap-3">
                   <Field label={t('admin.common.image')}>
-                    <select value={f.icon} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, icon: e.target.value } : x)) })} className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none">
-                      {ICONS.map((ic) => <option key={ic} value={ic}>{ic}</option>)}
-                    </select>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ICONS.map((ic) => (
+                        <button
+                          key={ic}
+                          type="button"
+                          onClick={() => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, icon: ic } : x)) })}
+                          className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                            f.icon === ic ? 'border-brand-600 bg-brand-50 text-brand-600' : 'border-slate-200 text-slate-400 hover:border-slate-300 hover:text-midnight-900'
+                          }`}
+                          title={ic}
+                        >
+                          <Icon name={ic} size={15} />
+                        </button>
+                      ))}
+                    </div>
                   </Field>
-                  <Field label={t('admin.content.titleLabel')}><TextInput value={f.title} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, title: e.target.value } : x)) })} /></Field>
-                  <Field label={t('admin.content.subtitleLabel')}><TextInput value={f.subtitle} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, subtitle: e.target.value } : x)) })} /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label={t('admin.content.titleLabel')}><TextInput value={f.title} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, title: e.target.value } : x)) })} /></Field>
+                    <Field label={t('admin.content.subtitleLabel')}><TextInput value={f.subtitle} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, subtitle: e.target.value } : x)) })} /></Field>
+                  </div>
                 </div>
                 <div className="grid md:grid-cols-2 gap-3 items-end mt-3">
                   <Field label={t('admin.content.titleAr')}><TextInput value={f.titleAr || ''} onChange={(e) => setContent({ features: content.features.map((x, xi) => (xi === i ? { ...x, titleAr: e.target.value } : x)) })} /></Field>
